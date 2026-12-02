@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İzleme Listem</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Form Alanı */
+        .form-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            margin-bottom: 25px;
+            border: 1px solid #334155;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--primary);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        .add-btn:hover { background: var(--primary-hover); }
+
+        /* Filtreler */
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .filter-btn {
+            background: var(--card);
+            color: var(--text-muted);
+            border: 1px solid #334155;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Liste */
+        .list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .movie-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid var(--primary);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .movie-card:hover { transform: translateY(-2px); }
+
+        .movie-info h3 {
+            font-size: 1.1rem;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .movie-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .badge {
+            background: #334155;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+
+        .score {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--success);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .score span { font-size: 0.6rem; color: var(--text-muted); font-weight: 400;}
+
+        .delete-btn {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 15px;
+            transition: background 0.2s;
+        }
+
+        .delete-btn:hover { background: rgba(239, 68, 68, 0.3); }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 40px 20px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>İzleme Listem</h1>
+            <p>Filmlerini ve dizilerini kaydet, puanla, arşivle.</p>
+        </header>
+
+        <!-- Form -->
+        <div class="form-card">
+            <div class="form-group">
+                <label>Film / Dizi Adı</label>
+                <input type="text" id="itemName" placeholder="Örn: Inception, Breaking Bad...">
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>Tür</label>
+                    <select id="itemType">
+                        <option value="Film">🎬 Film</option>
+                        <option value="Dizi">📺 Dizi</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Puan (1-10)</label>
+                    <input type="number" id="itemScore" min="1" max="10" value="8">
+                </div>
+            </div>
+            <button class="add-btn" onclick="addItem()">+ Listeye Ekle</button>
+        </div>
+
+        <!-- Filtreler -->
+        <div class="filters">
+            <button class="filter-btn active" onclick="filterItems('Tümü', this)">Tümü</button>
+            <button class="filter-btn" onclick="filterItems('Film', this)">Sadece Filmler</button>
+            <button class="filter-btn" onclick="filterItems('Dizi', this)">Sadece Diziler</button>
+        </div>
+
+        <!-- Liste -->
+        <div class="list-container" id="listContainer">
+            <!-- Kartlar buraya gelecek -->
+        </div>
+    </div>
+
+    <script>
+        // Verileri tutacağımız dizi
+        let items = JSON.parse(localStorage.getItem('izlemeListesi')) || [];
+        let currentFilter = 'Tümü';
+
+        // Verileri localStorage'a kaydet
+        function saveData() {
+            localStorage.setItem('izlemeListesi', JSON.stringify(items));
+        }
+
+        // Yeni öğe ekle
+        function addItem() {
+            const name = document.getElementById('itemName').value.trim();
+            const type = document.getElementById('itemType').value;
+            const score = parseInt(document.getElementById('itemScore').value);
+
+            if (!name) {
+                alert('Lütfen bir film veya dizi adı girin!');
+                return;
+            }
+            if (score < 1 || score > 10) {
+                alert('Puan 1 ile 10 arasında olmalıdır!');
+                return;
+            }
+
+            items.push({ id: Date.now(), name, type, score });
+            saveData();
+            
+            // Formu temizle
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemScore').value = 8;
+
+            renderList();
+        }
+
+        // Öğe sil
+        function deleteItem(id) {
+            if (confirm('Bu öğeyi silmek istediğinize emin misiniz?')) {
+                items = items.filter(item => item.id !== id);
+                saveData();
+                renderList();
+            }
+        }
+
+        // Filtreleme
+        function filterItems(type, btn) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderList();
+        }
+
+        // Listeyi ekrana çiz
+        function renderList() {
+            const container = document.getElementById('listContainer');
+            let filteredItems = items;
+
+            // Filtre uygula
+            if (currentFilter !== 'Tümü') {
+                filteredItems = items.filter(item => item.type === currentFilter);
+            }
+
+            // Puana göre yüksekten düşüğe sırala
+            filteredItems.sort((a, b) => b.score - a.score);
+
+            if (filteredItems.length === 0) {
+                container.innerHTML = `<div class="empty-state">Henüz burada bir şey yok. Hemen yukarıdan ekleyin!</div>`;
+                return;
+            }
+
+            container.innerHTML = filteredItems.map(item => `
+                <div class="movie-card">
+                    <div class="movie-info">
+                        <h3>${item.name}</h3>
+                        <div class="meta">
+                            <span class="badge">${item.type === 'Film' ? '🎬 Film' : '📺 Dizi'}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <div class="score">${item.score}<span>/10</span></div>
+                        <button class="delete-btn" onclick="deleteItem(${item.id})">×</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Sayfa açıldığında listeyi çiz
+        renderList();
+    </script>
+</body>
+</html>
