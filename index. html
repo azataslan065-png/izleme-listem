@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>İzleme Listem</title>
+    <title>İzleme Listem - Yönetim</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -15,6 +15,7 @@
             --text-muted: #94a3b8;
             --danger: #ef4444;
             --success: #10b981;
+            --gold: #f59e0b;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
@@ -36,7 +37,8 @@
 
         header {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
+            position: relative;
         }
 
         header h1 {
@@ -53,7 +55,25 @@
             font-size: 0.9rem;
         }
 
-        /* Form Alanı */
+        /* Admin Butonu */
+        #adminBtn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: var(--card);
+            border: 1px solid #334155;
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        #adminBtn:hover { background: var(--primary); color: white; }
+        #adminBtn.active { background: var(--success); color: white; border-color: var(--success); }
+
+        /* Form */
         .form-card {
             background: var(--card);
             padding: 20px;
@@ -62,169 +82,57 @@
             margin-bottom: 25px;
             border: 1px solid #334155;
         }
-
-        .form-group {
-            margin-bottom: 15px;
-        }
-
-        .form-group label {
-            display: block;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 6px;
-            font-weight: 600;
-        }
-
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
         .form-group input, .form-group select {
-            width: 100%;
-            padding: 12px 15px;
-            background: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 10px;
-            color: var(--text);
-            font-size: 0.95rem;
-            outline: none;
-            transition: border-color 0.3s;
+            width: 100%; padding: 12px 15px; background: #0f172a; border: 1px solid #334155;
+            border-radius: 10px; color: var(--text); font-size: 0.95rem; outline: none; transition: 0.3s;
         }
-
-        .form-group input:focus, .form-group select:focus {
-            border-color: var(--primary);
-        }
-
-        .row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
         .add-btn {
-            width: 100%;
-            padding: 14px;
-            background: var(--primary);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s;
-            margin-top: 10px;
+            width: 100%; padding: 14px; background: var(--primary); color: white; border: none;
+            border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.2s; margin-top: 10px;
         }
-
         .add-btn:hover { background: var(--primary-hover); }
 
         /* Filtreler */
-        .filters {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            overflow-x: auto;
-            padding-bottom: 5px;
-        }
-
+        .filters { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
         .filter-btn {
-            background: var(--card);
-            color: var(--text-muted);
-            border: 1px solid #334155;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: all 0.2s;
+            background: var(--card); color: var(--text-muted); border: 1px solid #334155;
+            padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: 0.2s;
         }
-
-        .filter-btn.active {
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
-        }
+        .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
 
         /* Liste */
-        .list-container {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
+        .list-container { display: flex; flex-direction: column; gap: 12px; }
         .movie-card {
-            background: var(--card);
-            border-radius: 12px;
-            padding: 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-left: 5px solid var(--primary);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            transition: transform 0.2s;
-            animation: slideIn 0.3s ease-out;
+            background: var(--card); border-radius: 12px; padding: 18px; display: flex;
+            justify-content: space-between; align-items: center; border-left: 5px solid var(--primary);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: 0.2s; animation: slideIn 0.3s ease-out;
         }
-
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .movie-card:hover { transform: translateY(-2px); }
-
-        .movie-info h3 {
-            font-size: 1.1rem;
-            margin-bottom: 4px;
-            font-weight: 600;
-        }
-
-        .movie-info .meta {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .badge {
-            background: #334155;
-            padding: 2px 8px;
-            border-radius: 6px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            color: #cbd5e1;
-        }
-
-        .score {
-            font-size: 1.4rem;
-            font-weight: 700;
-            color: var(--success);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
+        .movie-info h3 { font-size: 1.1rem; margin-bottom: 4px; font-weight: 600; }
+        .movie-info .meta { font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 10px; align-items: center; }
+        .badge { background: #334155; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; color: #cbd5e1; }
+        
+        .score { font-size: 1.4rem; font-weight: 700; color: var(--success); display: flex; flex-direction: column; align-items: center; margin-right: 15px;}
         .score span { font-size: 0.6rem; color: var(--text-muted); font-weight: 400;}
 
-        .delete-btn {
-            background: rgba(239, 68, 68, 0.1);
-            color: var(--danger);
-            border: none;
-            width: 35px;
-            height: 35px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 1.1rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-left: 15px;
-            transition: background 0.2s;
+        /* Admin Butonları (Sil / Düzenle) */
+        .admin-actions { display: none; gap: 5px; }
+        .admin-mode .admin-actions { display: flex; }
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.05); border: none; width: 35px; height: 35px;
+            border-radius: 8px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: 0.2s;
         }
+        .edit-btn { color: var(--gold); }
+        .edit-btn:hover { background: rgba(245, 158, 11, 0.2); }
+        .delete-btn { color: var(--danger); }
+        .delete-btn:hover { background: rgba(239, 68, 68, 0.2); }
 
-        .delete-btn:hover { background: rgba(239, 68, 68, 0.3); }
-
-        .empty-state {
-            text-align: center;
-            color: var(--text-muted);
-            padding: 40px 20px;
-            font-style: italic;
-        }
+        .empty-state { text-align: center; color: var(--text-muted); padding: 40px 20px; font-style: italic; }
     </style>
 </head>
 <body>
@@ -232,10 +140,11 @@
         <header>
             <h1>İzleme Listem</h1>
             <p>Filmlerini ve dizilerini kaydet, puanla, arşivle.</p>
+            <button id="adminBtn" onclick="toggleAdmin()">🔐 Admin</button>
         </header>
 
         <!-- Form -->
-        <div class="form-card">
+        <div class="form-card" id="addForm">
             <div class="form-group">
                 <label>Film / Dizi Adı</label>
                 <input type="text" id="itemName" placeholder="Örn: Inception, Breaking Bad...">
@@ -264,47 +173,78 @@
         </div>
 
         <!-- Liste -->
-        <div class="list-container" id="listContainer">
-            <!-- Kartlar buraya gelecek -->
-        </div>
+        <div class="list-container" id="listContainer"></div>
     </div>
 
     <script>
-        // Verileri tutacağımız dizi
         let items = JSON.parse(localStorage.getItem('izlemeListesi')) || [];
         let currentFilter = 'Tümü';
+        let isAdmin = sessionStorage.getItem('isAdmin') === 'true';
 
-        // Verileri localStorage'a kaydet
-        function saveData() {
-            localStorage.setItem('izlemeListesi', JSON.stringify(items));
+        // Admin durumunu kontrol et ve arayüzü güncelle
+        function updateAdminUI() {
+            const btn = document.getElementById('adminBtn');
+            const body = document.body;
+            if (isAdmin) {
+                btn.textContent = '🔓 Çıkış Yap';
+                btn.classList.add('active');
+                body.classList.add('admin-mode');
+            } else {
+                btn.textContent = '🔐 Admin Girişi';
+                btn.classList.remove('active');
+                body.classList.remove('admin-mode');
+            }
+            renderList();
         }
 
-        // Yeni öğe ekle
+        // Admin Giriş / Çıkış İşlemi
+        function toggleAdmin() {
+            if (isAdmin) {
+                isAdmin = false;
+                sessionStorage.removeItem('isAdmin');
+                updateAdminUI();
+            } else {
+                const sifre = prompt("Lütfen Admin Şifresini Girin:");
+                if (sifre === "admin123") {
+                    isAdmin = true;
+                    sessionStorage.setItem('isAdmin', 'true');
+                    updateAdminUI();
+                    alert("Hoş geldin Admin! Artık filmleri silebilir ve düzenleyebilirsin.");
+                } else if (sifre !== null) {
+                    alert("Hatalı Şifre!");
+                }
+            }
+        }
+
+        function saveData() { localStorage.setItem('izlemeListesi', JSON.stringify(items)); }
+
         function addItem() {
             const name = document.getElementById('itemName').value.trim();
             const type = document.getElementById('itemType').value;
             const score = parseInt(document.getElementById('itemScore').value);
 
-            if (!name) {
-                alert('Lütfen bir film veya dizi adı girin!');
-                return;
-            }
-            if (score < 1 || score > 10) {
-                alert('Puan 1 ile 10 arasında olmalıdır!');
-                return;
+            if (!name) return alert('Lütfen bir film veya dizi adı girin!');
+            if (score < 1 || score > 10) return alert('Puan 1 ile 10 arasında olmalıdır!');
+
+            // Eğer düzenleme modundaysa
+            if (window.editingId) {
+                const index = items.findIndex(i => i.id === window.editingId);
+                if (index > -1) {
+                    items[index] = { id: window.editingId, name, type, score };
+                }
+                window.editingId = null;
+                document.querySelector('.add-btn').textContent = '+ Listeye Ekle';
+            } else {
+                // Yeni ekleme
+                items.push({ id: Date.now(), name, type, score });
             }
 
-            items.push({ id: Date.now(), name, type, score });
             saveData();
-            
-            // Formu temizle
             document.getElementById('itemName').value = '';
             document.getElementById('itemScore').value = 8;
-
             renderList();
         }
 
-        // Öğe sil
         function deleteItem(id) {
             if (confirm('Bu öğeyi silmek istediğinize emin misiniz?')) {
                 items = items.filter(item => item.id !== id);
@@ -313,7 +253,20 @@
             }
         }
 
-        // Filtreleme
+        function editItem(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('itemName').value = item.name;
+            document.getElementById('itemType').value = item.type;
+            document.getElementById('itemScore').value = item.score;
+            
+            window.editingId = id;
+            document.querySelector('.add-btn').textContent = '💾 Değişiklikleri Kaydet';
+            document.getElementById('itemName').focus();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
         function filterItems(type, btn) {
             currentFilter = type;
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -321,17 +274,11 @@
             renderList();
         }
 
-        // Listeyi ekrana çiz
         function renderList() {
             const container = document.getElementById('listContainer');
             let filteredItems = items;
 
-            // Filtre uygula
-            if (currentFilter !== 'Tümü') {
-                filteredItems = items.filter(item => item.type === currentFilter);
-            }
-
-            // Puana göre yüksekten düşüğe sırala
+            if (currentFilter !== 'Tümü') filteredItems = items.filter(item => item.type === currentFilter);
             filteredItems.sort((a, b) => b.score - a.score);
 
             if (filteredItems.length === 0) {
@@ -349,14 +296,17 @@
                     </div>
                     <div style="display:flex; align-items:center;">
                         <div class="score">${item.score}<span>/10</span></div>
-                        <button class="delete-btn" onclick="deleteItem(${item.id})">×</button>
+                        <div class="admin-actions">
+                            <button class="icon-btn edit-btn" onclick="editItem(${item.id})" title="Düzenle">✏️</button>
+                            <button class="icon-btn delete-btn" onclick="deleteItem(${item.id})" title="Sil">🗑️</button>
+                        </div>
                     </div>
                 </div>
             `).join('');
         }
 
-        // Sayfa açıldığında listeyi çiz
-        renderList();
+        // Başlangıç
+        updateAdminUI();
     </script>
 </body>
 </html>
