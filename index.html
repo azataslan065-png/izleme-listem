@@ -14,7 +14,6 @@
         .modal-overlay.show .modal-content { transform: scale(1); }
         .fade-in { animation: fadeIn 0.4s ease forwards; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        /* Scrollbar gizleme */
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
     </style>
@@ -37,7 +36,14 @@
         
         <!-- Admin Ekleme Alanı (Sadece Admin Girişinde Görünür) -->
         <section id="adminAddSection" class="hidden glass rounded-xl p-5 mb-8 shadow-xl fade-in">
-            <h2 class="text-lg font-semibold mb-4 text-blue-400 border-b border-gray-600 pb-2"><i class="fas fa-plus-circle mr-2"></i>Yeni İçerik Ekle</h2>
+            <div class="flex justify-between items-center border-b border-gray-600 pb-2 mb-4">
+                <h2 class="text-lg font-semibold text-blue-400"><i class="fas fa-plus-circle mr-2"></i>İçerik Yönetimi</h2>
+                <!-- TOPLU EKLEME BUTONU -->
+                <button type="button" id="bulkAddBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-md flex items-center gap-1">
+                    <i class="fas fa-magic"></i> 113 Veri Yükle
+                </button>
+            </div>
+            
             <form id="addForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">Film / Dizi Adı</label>
@@ -97,9 +103,7 @@
 
     </main>
 
-    <!-- ========================================== -->
     <!-- MODAL: Admin Girişi -->
-    <!-- ========================================== -->
     <div id="loginModal" class="fixed inset-0 z-50 modal-overlay hidden flex items-center justify-center p-4 opacity-0">
         <div class="glass rounded-2xl p-6 w-full max-w-sm modal-content">
             <div class="text-center mb-6">
@@ -118,9 +122,7 @@
         </div>
     </div>
 
-    <!-- ========================================== -->
     <!-- MODAL: Şifre Değiştir -->
-    <!-- ========================================== -->
     <div id="changePassModal" class="fixed inset-0 z-50 modal-overlay hidden flex items-center justify-center p-4 opacity-0">
         <div class="glass rounded-2xl p-6 w-full max-w-sm modal-content">
             <h3 class="text-xl font-bold mb-4 text-center text-yellow-400"><i class="fas fa-key mr-2"></i>Şifre Değiştir</h3>
@@ -134,9 +136,7 @@
         </div>
     </div>
 
-    <!-- ========================================== -->
     <!-- MODAL: Genel Onay / Silme İşlemi -->
-    <!-- ========================================== -->
     <div id="confirmModal" class="fixed inset-0 z-50 modal-overlay hidden flex items-center justify-center p-4 opacity-0">
         <div class="glass rounded-2xl p-6 w-full max-w-sm modal-content text-center">
             <div class="bg-red-500/20 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
@@ -151,9 +151,7 @@
         </div>
     </div>
 
-    <!-- ========================================== -->
     <!-- MODAL: Toast / Bildirim (Sağ üstte çıkar) -->
-    <!-- ========================================== -->
     <div id="toastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2">
         <!-- JS ile buraya eklenecek -->
     </div>
@@ -205,7 +203,6 @@
         toggleModal('confirmModal', true);
         
         const confirmBtn = document.getElementById('submitConfirmBtn');
-        // Eski event listener'ı temizle
         const newConfirmBtn = confirmBtn.cloneNode(true);
         confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
         
@@ -228,7 +225,6 @@
             const card = document.createElement('div');
             card.className = 'glass rounded-xl p-4 flex flex-col justify-between fade-in relative overflow-hidden group';
             
-            // Durum rengi belirleme
             let statusColor = 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30';
             if (item.status === 'İzleniyor') statusColor = 'bg-blue-500/20 text-blue-400 border-blue-500/30';
             if (item.status === 'İzlendi') statusColor = 'bg-green-500/20 text-green-400 border-green-500/30';
@@ -353,6 +349,51 @@
         showToast('İçerik listeye eklendi.', 'success');
     });
 
+    // --- TOPLU VERİ YÜKLEME (113 Adet) ---
+    document.getElementById('bulkAddBtn').addEventListener('click', () => {
+        showConfirm('113 adet film/dizi listeye eklenecek. Onaylıyor musunuz?', () => {
+            const filmler = [
+                "Esaretin Bedeli", "Baba", "Kara Şövalye", "Yüzüklerin Efendisi", "Dövüş Kulübü", 
+                "Pulp Fiction", "İyi, Kötü ve Çirkin", "Forrest Gump", "Başlangıç", "Matrix",
+                "Şeytanın Avukatı", "Yıldızlararası", "Yeşil Yol", "Leon", "Gladyatör",
+                "Prey", "Gizli Dosyalar", "Psikiyatrist", "Yedi", "Kuzuların Sessizliği",
+                "Saving Private Ryan", "Kefaret", "Memento", "Terminatör 2", "Geleceğe Dönüş",
+                "Ruhların Kaçışı", "Bisiklet Hırsızları", "Kanlı Elmas", "Snatch", "Casino",
+                "V For Vendetta", "Batman Begins", "Amelie", "Bir Rüya İçin Ağıt", "Kara İnci",
+                "Kralın Konuşması", "Ayrılık", "Başkalarının Hayatı", "Pan'ın Labirenti", "Joker",
+                "Parazit", "Whiplash", "Çılgın Max: Öfkeli Yollar", "Dunkirk", "Django",
+                "Kill Bill", "Karanlık Şehir", "Kumarbaz", "Zor Ölüm", "İyi Film",
+                "Breaking Bad", "Game of Thrones", "Stranger Things", "The Office", "Friends",
+                "Sherlock", "Dark", "Money Heist", "The Crown", "Black Mirror",
+                "Narcos", "Peaky Blinders", "Fargo", "Westworld", "The Mandalorian",
+                "Lost", "Prison Break", "How I Met Your Mother", "The Big Bang Theory", "Better Call Saul",
+                "The Sopranos", "The Wire", "Avatar", "Örümcek Adam", "İntikamcılar",
+                "Demir Adam", "Kaptan Amerika", "Thor", "Hulk", "Doctor Strange",
+                "Karayip Korsanları", "Harry Potter", "Alacakaranlık", "Açlık Oyunları", "Transformers",
+                "Hızlı ve Öfkeli", "Mission Impossible", "James Bond", "Rocky", "Rambo",
+                "Yıldız Savaşları", "Star Trek", "Alien", "Predator", "Titanik",
+                "Not Defteri", "Aşk Tesadüfleri Sever", "Issız Adam", "Babam ve Oğlum", "Eşkıya",
+                "G.O.R.A", "Recep İvedik", "Vizontele", "Kabadayı", "Uzak",
+                "Kış Uykusu", "Ahlat Ağacı", "Bir Zamanlar Anadolu'da", "Üç Maymun", "İklimler",
+                "Coco", "Soul", "Up", "Inside Out", "Toy Story", "Shrek", "Buz Devri", "Aslan Kral"
+            ];
+
+            filmler.forEach((film, index) => {
+                items.push({
+                    id: Date.now() + index,
+                    title: film,
+                    type: index % 2 === 0 ? "Film" : "Dizi",
+                    genre: "Genel",
+                    status: "İzlenecek"
+                });
+            });
+
+            saveData();
+            renderList();
+            showToast('113 içerik başarıyla yüklendi!', 'success');
+        });
+    });
+
     // Silme Fonksiyonu (Global)
     window.deleteItem = (index) => {
         showConfirm(`"${items[index].title}" içeriğini silmek istediğinize emin misiniz?`, () => {
@@ -366,25 +407,18 @@
     // Düzenleme Fonksiyonu (Global)
     window.editItem = (index) => {
         const item = items[index];
-        // Basitlik açısından düzenlemeyi form üzerinden yapıyoruz.
-        // Formu doldur
         document.getElementById('titleInput').value = item.title;
         document.getElementById('typeInput').value = item.type;
         document.getElementById('genreInput').value = item.genre;
         document.getElementById('statusInput').value = item.status;
         
-        // Formu güncelleme moduna al
         const form = document.getElementById('addForm');
-        const submitBtn = form.querySelector('button[type="submit"]');
-        
-        // Eski event listener'ı kaldır ve yenisini ekle
         const newForm = form.cloneNode(true);
         form.parentNode.replaceChild(newForm, form);
         
         newForm.querySelector('button[type="submit"]').innerHTML = '<i class="fas fa-check"></i> Değişiklikleri Kaydet';
         newForm.querySelector('button[type="submit"]').classList.replace('bg-green-600', 'bg-blue-600');
         
-        // Sayfayı yukarı kaydır
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
         newForm.addEventListener('submit', (e) => {
@@ -399,8 +433,6 @@
             saveData();
             renderList();
             showToast('İçerik güncellendi.', 'success');
-            
-            // Formu eski haline getir (Sayfayı yenilemek en temizi)
             window.location.reload(); 
         });
     };
