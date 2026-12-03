@@ -97,15 +97,45 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .tag{display:inline-block;background:var(--card2);border-radius:8px;padding:2px 9px;font-size:12.5px;margin:0 5px 5px 0}
 .note{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:12px;white-space:pre-wrap;color:#d6cfe3}
 .stars{color:var(--accent);letter-spacing:1px;font-size:15px}
-/* random */
+/* dialogs v2 */
+dialog{background:linear-gradient(180deg,#2a2438,#1c1727);border:1px solid var(--line);border-bottom:0;box-shadow:0 -10px 50px rgba(0,0,0,.5)}
+@media(min-width:640px){dialog{border-bottom:1px solid var(--line)}}
+.dp{position:relative;padding-top:28px}
+.dp:before{content:"";position:absolute;top:10px;left:50%;width:40px;height:4px;border-radius:4px;background:var(--line);transform:translateX(-50%)}
+.dp h2{padding-right:38px}
+.x{position:absolute;right:12px;top:16px;width:34px;height:34px;border-radius:50%;background:var(--card2);border:1px solid var(--line);color:var(--mute);font-size:14px;display:grid;place-items:center}
+.opt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.opt:active{border-color:var(--accent)}
+.opt s{text-decoration:none;font-size:26px;width:48px;height:48px;border-radius:14px;background:var(--card2);display:grid;place-items:center}
+.opt b{display:block;font:700 15px var(--h)}
+.opt small{color:var(--mute);font-size:12.5px}
+#dAsk{max-width:350px;margin:auto;border-radius:24px;border:1px solid var(--line);text-align:center}
+#dAsk .dp:before{display:none}
+#dAsk .dp{padding-top:22px}
+#dAsk h2{padding:0}
+#dAsk p{color:var(--mute);margin:0}
+.aic{width:60px;height:60px;border-radius:50%;background:rgba(239,111,111,.15);display:grid;place-items:center;font-size:28px;margin:0 auto 10px}
+.acts .danger{background:var(--bad);border-color:var(--bad);color:#2a0808}
+.acts button:disabled{opacity:.55}
+/* picker */
 .rnd{text-align:center}
-.rnd .pw{width:190px;margin:4px auto 14px;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-.rnd.spin .pw{animation:sh .18s linear infinite}
-@keyframes sh{0%,100%{transform:rotate(-2deg) scale(.97)}50%{transform:rotate(2deg) scale(1.02)}}
-.rnd.fin .pw{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.rnd h2{margin-bottom:2px}
+.rnd .hint{margin:0 0 8px}
+.rf{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.rnd .chip{padding:8px 13px}
+.stage{margin-top:10px;min-height:300px}
+.sc{width:168px;margin:6px auto 12px;border-radius:16px}
+.sc .pw{border-radius:14px;overflow:hidden;box-shadow:0 10px 36px rgba(0,0,0,.5)}
+.sc.spin{animation:glow .45s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 0 0 rgba(240,180,41,0)}to{box-shadow:0 0 30px 4px rgba(240,180,41,.5)}}
+.sc.tk .pw{animation:tk .13s ease-out}
+@keyframes tk{from{transform:scale(.95)}to{transform:none}}
+.sc.fin .pw{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.7) rotate(-6deg)}to{transform:none}}
-.rnd h2{margin-bottom:4px}
-.rnd p{color:var(--mute);margin:0 0 4px}
+.rnd h3{font:800 20px/1.15 var(--h);margin:0 0 3px}
+.rnd .stage p{color:var(--mute);margin:0;font-size:13.5px}
+.none{padding:60px 10px;color:var(--mute)}
+.none b{display:block;font:700 18px var(--h);color:var(--text);margin-bottom:6px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#fff;color:#15121d;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .hint{color:var(--mute);font-size:13px;margin:0 0 10px}
@@ -187,18 +217,29 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 <dialog id="dDet"><div class="dp" id="detBody"></div></dialog>
 
 <!-- Random -->
-<dialog id="dRnd"><div class="dp rnd" id="rndBody"></div></dialog>
+<dialog id="dRnd"><div class="dp rnd">
+  <h2>Ne izlesem?</h2>
+  <p class="hint" id="rHint"></p>
+  <div class="rf" id="rCats"></div>
+  <div class="rf" id="rGens"></div>
+  <div class="stage" id="stage"></div>
+  <div class="acts" id="rActs"></div>
+</div></dialog>
 
 <!-- Backup -->
 <dialog id="dBk"><div class="dp">
   <h2>Yedekleme</h2>
-  <p class="hint">Listeni ve afiş bağlantılarını JSON dosyası olarak indir ya da daha önce aldığın yedeği yükle. İçe aktarılan yapımlar mevcut listeye eklenir; aynı ad ve kategorideki kayıtlar atlanır.</p>
-  <div class="acts">
-    <button id="exp" class="pri">JSON Dışa Aktar (Yedekle)</button>
-    <button id="imp">JSON İçe Aktar (Yükle)</button>
-  </div>
-  <div class="acts"><button id="bkClose">Kapat</button></div>
+  <p class="hint">Listeni ve afiş bağlantılarını dosya olarak sakla ya da eski bir yedeği geri yükle. Yüklenen yapımlar mevcut listeye eklenir; aynı ad ve kategorideki kayıtlar atlanır.</p>
+  <button class="opt" id="exp"><s>⬇️</s><span><b>JSON Dışa Aktar (Yedekle)</b><small>Tüm listeni tek dosyada indir</small></span></button>
+  <button class="opt" id="imp"><s>⬆️</s><span><b>JSON İçe Aktar (Yükle)</b><small>Yedek dosyasını listeye ekle</small></span></button>
   <input type="file" id="file" accept=".json,application/json" hidden>
+</div></dialog>
+
+<!-- Confirm -->
+<dialog id="dAsk"><div class="dp">
+  <div class="aic">🗑️</div>
+  <h2 id="aT"></h2><p id="aM"></p>
+  <div class="acts"><button type="button" id="aNo">Vazgeç</button><button type="button" class="danger" id="aYes">Sil</button></div>
 </div></dialog>
 
 <div class="toast" id="toast" role="status"></div>
@@ -265,11 +306,11 @@ function render(){
   $('grid').innerHTML=list.length?list.map(cardHTML).join(''):
     '<div class="empty"><b>'+(items.length?'Sonuç bulunamadı':'Listen henüz boş')+'</b>'+(items.length?'Arama veya filtreleri değiştirmeyi dene.':'Sağ alttaki + ile ilk yapımını ekle ya da bir yedek yükle.')+'</div>';
 }
-function genreList(){var s={};items.forEach(function(i){if(i.genre)s[i.genre]=1});return Object.keys(s).sort(function(a,b){return a.localeCompare(b,'tr')})}
+function genreList(){var s={};items.forEach(function(i){gens(i).forEach(function(g){s[g]=1})});return Object.keys(s).sort(function(a,b){return a.localeCompare(b,'tr')})}
 function filtered(status){
   var q=fQ.trim().toLocaleLowerCase('tr');
   var l=items.filter(function(i){
-    return (!status||i.status===status)&&(fCat==='Tümü'||i.category===fCat)&&(!fGen||i.genre===fGen)&&(!q||i.title.toLocaleLowerCase('tr').indexOf(q)>-1||(i.series||'').toLocaleLowerCase('tr').indexOf(q)>-1);
+    return (!status||i.status===status)&&(fCat==='Tümü'||i.category===fCat)&&(!fGen||gens(i).indexOf(fGen)>-1)&&(!q||i.title.toLocaleLowerCase('tr').indexOf(q)>-1||(i.series||'').toLocaleLowerCase('tr').indexOf(q)>-1);
   });
   l.sort(function(a,b){
     if(fSort==='old')return a.added-b.added;
@@ -342,39 +383,85 @@ function submitForm(e){
 }
 function del(id){
   var it=find(id);if(!it)return;
-  if(!confirm('“'+it.title+'” listeden silinsin mi?'))return;
-  items=items.filter(function(i){return i.id!==id});save();$('dDet').close();render();toast('Silindi');
+  ask('Listeden silinsin mi?','“'+it.title+'” kalıcı olarak silinecek.','Sil',function(){
+    items=items.filter(function(i){return i.id!==id});save();$('dDet').close();render();toast('Silindi');
+  });
 }
 
 /* random picker */
-function rndSet(it,cls,extra){
-  $('rndBody').className='dp rnd '+cls;
-  $('rndBody').innerHTML='<div class="pw">'+poster(it)+'</div><h2>'+esc(it.title)+'</h2><p>'+(metaLine(it)||it.category)+'</p>'+(extra||'');
+var pC=[],pG=[],pCur=null,pSpin=false;
+function gens(it){return String(it.genre||'').split(/[,\/;]+/).map(function(x){return x.trim()}).filter(Boolean)}
+function pPool(skipGen){return items.filter(function(i){return i.status==='izlenecek'&&(!pC.length||pC.indexOf(i.category)>-1)&&(skipGen||!pG.length||gens(i).some(function(g){return pG.indexOf(g)>-1}))})}
+function pFilters(){
+  var gs={};pPool(true).forEach(function(i){gens(i).forEach(function(g){gs[g]=1})});
+  var gl=Object.keys(gs).sort(function(a,b){return a.localeCompare(b,'tr')});
+  pG=pG.filter(function(g){return gl.indexOf(g)>-1});
+  $('rCats').innerHTML=CATS.map(function(c){return '<button class="chip'+(pC.indexOf(c)>-1?' on':'')+'" data-pc="'+c+'">'+ICON[c]+' '+c+'</button>'}).join('');
+  $('rGens').innerHTML=gl.map(function(g){return '<button class="chip'+(pG.indexOf(g)>-1?' on':'')+'" data-pg="'+esc(g)+'">'+esc(g)+'</button>'}).join('');
+  var n=pPool().length;
+  $('rHint').textContent=(pC.length||pG.length?'Seçili filtrelere uyan ':'İzlenecek listendeki ')+n+' yapım var. Boş bırakırsan hepsi dahil.';
 }
-function whatToWatch(){
-  var pool=filtered('izlenecek');
-  if(!pool.length){toast(items.length?'Bu filtrelerde izlenecek yapım yok':'Önce izlenecek bir yapım ekle');return}
-  clearTimeout(rndTimer);
-  var win=pool[Math.floor(Math.random()*pool.length)];rndPick=win;
-  var steps=pool.length>1?20:1,i=0;
-  var dlg=$('dRnd');if(!dlg.open)dlg.showModal();
+function pActs(){
+  var h;
+  if(pSpin)h='<button disabled>Seçiliyor…</button>';
+  else if(pCur)h='<button class="pri" data-r-watched="'+pCur.id+'">İzledim ✓</button><button data-r-again>Başka öner</button><button data-r-open="'+pCur.id+'">Detay</button>';
+  else h='<button class="pri" data-r-spin>Tekrar dene</button>';
+  $('rActs').innerHTML=h;
+}
+function pStart(excl){
+  clearTimeout(rndTimer);pCur=null;
+  var pool=pPool();pFilters();
+  if(!pool.length){pSpin=false;$('stage').innerHTML='<div class="none"><b>Uygun yapım yok</b>Filtreleri gevşet ya da listene yeni bir yapım ekle.</div>';pActs();return}
+  var cand=pool.filter(function(i){return i.id!==excl});if(!cand.length)cand=pool;
+  var win=cand[Math.floor(Math.random()*cand.length)];
+  $('stage').innerHTML='<div class="sc spin" id="rSc"><div class="pw" id="rPw"></div></div><h3 id="rT"></h3><p id="rM"></p>';
+  pSpin=true;pActs();
+  var T=pool.length>1?2200:600,t0=Date.now(),last=null;
   (function tick(){
-    if(i>=steps){
-      rndSet(win,'fin','<div class="acts"><button class="pri" data-r-watched="'+win.id+'">İzledim ✓</button><button data-r-again>Başka öner</button></div><div class="acts"><button data-r-open="'+win.id+'">Detay</button><button data-close="dRnd">Kapat</button></div>');
-      return;
-    }
-    var shown=pool[Math.floor(Math.random()*pool.length)];
-    rndSet(shown,'spin','<p>Seçiliyor…</p>');
-    i++;rndTimer=setTimeout(tick,55+i*i*0.9);
+    var el=Date.now()-t0;
+    if(el>=T){pDone(win);return}
+    var c;do{c=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&c===last);
+    last=c;
+    $('rPw').innerHTML=fallback(c);$('rT').textContent=c.title;$('rM').textContent=c.category;
+    var sc=$('rSc');sc.classList.remove('tk');void sc.offsetWidth;sc.classList.add('tk');
+    rndTimer=setTimeout(tick,50+300*Math.pow(el/T,2));
   })();
+}
+function pDone(win){
+  pCur=win;pSpin=false;
+  var sc=$('rSc');sc.className='sc fin';
+  $('rPw').innerHTML=poster(win);
+  $('rT').textContent=win.title;
+  $('rM').innerHTML=esc([win.category].concat(gens(win)).join(' • '))+(win.series?'<br>'+esc(win.series)+(win.order?' #'+win.order:''):'');
+  pActs();
+}
+function openPicker(){
+  if(!items.some(function(i){return i.status==='izlenecek'})){toast('Önce izlenecek bir yapım ekle');return}
+  pC=fCat!=='Tümü'?[fCat]:[];pG=fGen?[fGen]:[];
+  $('dRnd').showModal();pStart();
+}
+function ask(t,m,yes,cb){
+  $('aT').textContent=t;$('aM').textContent=m;$('aYes').textContent=yes;
+  $('aNo').onclick=function(){$('dAsk').close()};
+  $('aYes').onclick=function(){$('dAsk').close();cb()};
+  $('dAsk').showModal();
 }
 
 /* backup */
 function exportJSON(){
-  var data={app:'İzleme Listem',version:1,exported:new Date().toISOString(),items:items};
-  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='izleme-listem-yedek-'+new Date().toISOString().slice(0,10)+'.json';
+  var text=JSON.stringify({app:'İzleme Listem',version:1,exported:new Date().toISOString(),items:items},null,2);
+  var name='izleme-listem-yedek-'+new Date().toISOString().slice(0,10)+'.json';
+  if(window.Android&&window.Android.saveFile){toast(window.Android.saveFile(name,text)?'Yedek İndirilenler klasörüne kaydedildi':'Yedek kaydedilemedi');return}
+  var P=window.Capacitor&&window.Capacitor.Plugins;
+  if(P&&P.Filesystem&&P.Share){
+    P.Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'})
+      .then(function(r){return P.Share.share({title:'İzleme Listem yedeği',url:r.uri})})
+      .then(function(){toast('Yedek hazır')})
+      .catch(function(){toast('Yedek paylaşılamadı')});
+    return;
+  }
+  var blob=new Blob([text],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
   toast(items.length+' yapım dışa aktarıldı');
 }
@@ -424,7 +511,7 @@ function importJSON(file){
 
 /* events */
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-toggle],[data-open],[data-cat],[data-close],[data-d-toggle],[data-d-edit],[data-d-del],[data-r-watched],[data-r-again],[data-r-open]');
+  var t=e.target.closest('[data-toggle],[data-open],[data-cat],[data-close],[data-d-toggle],[data-d-edit],[data-d-del],[data-r-watched],[data-r-again],[data-r-open],[data-r-spin],[data-pc],[data-pg]');
   if(!t){
     if(e.target.tagName==='DIALOG'){e.target.close()}
     return;
@@ -438,22 +525,25 @@ document.addEventListener('click',function(e){
   else if(d.dEdit){$('dDet').close();openForm(d.dEdit)}
   else if(d.dDel)del(d.dDel);
   else if(d.rWatched){toggle(d.rWatched);$('dRnd').close()}
-  else if(d.rAgain!==undefined)whatToWatch();
+  else if(d.rAgain!==undefined)pStart(pCur&&pCur.id);
+  else if(d.rSpin!==undefined)pStart();
+  else if(d.pc){var k=pC.indexOf(d.pc);if(k>-1)pC.splice(k,1);else pC.push(d.pc);pStart()}
+  else if(d.pg){var j=pG.indexOf(d.pg);if(j>-1)pG.splice(j,1);else pG.push(d.pg);pStart()}
   else if(d.rOpen){$('dRnd').close();openDetail(d.rOpen)}
 });
-$('dRnd').addEventListener('close',function(){clearTimeout(rndTimer)});
+$('dRnd').addEventListener('close',function(){clearTimeout(rndTimer);pSpin=false});
+['dForm','dDet','dRnd','dBk'].forEach(function(id){var p=$(id).querySelector('.dp');var b=document.createElement('button');b.type='button';b.className='x';b.dataset.close=id;b.setAttribute('aria-label','Kapat');b.textContent='✕';p.insertBefore(b,p.firstChild)});
 $('q').addEventListener('input',function(e){fQ=e.target.value;render()});
 $('gen').addEventListener('change',function(e){fGen=e.target.value;render()});
 $('sort').addEventListener('change',function(e){fSort=e.target.value;render()});
 $('t1').onclick=function(){tab='izlenecek';render()};
 $('t2').onclick=function(){tab='izlendi';render()};
-$('what').onclick=whatToWatch;
+$('what').onclick=openPicker;
 $('addBtn').onclick=function(){openForm()};
 $('form').addEventListener('submit',submitForm);
 $('fCancel').onclick=function(){$('dForm').close()};
 $('fRate').addEventListener('input',rateLbl);
 $('bk').onclick=function(){$('dBk').showModal()};
-$('bkClose').onclick=function(){$('dBk').close()};
 $('exp').onclick=exportJSON;
 $('imp').onclick=function(){$('file').click()};
 $('file').addEventListener('change',function(e){var f=e.target.files[0];if(f)importJSON(f);e.target.value=''});
