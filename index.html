@@ -468,13 +468,18 @@
     }
     function updateFilters() {
         const catSelect = document.getElementById('filterCategory');
+        const current = catSelect.value || 'all';   // mevcut seçimi sakla
         let allCats = new Set();
         items.forEach(i => { if (i.genre) i.genre.split(',').forEach(c => allCats.add(c.trim())); });
-        catSelect.innerHTML = '<option value="all">Tüm Kategoriler</option>' + Array.from(allCats).filter(Boolean).sort().map(c => `<option value="${c}">${c}</option>`).join('');
+        catSelect.innerHTML = '<option value="all">Tüm Kategoriler</option>' +
+            Array.from(allCats).filter(Boolean).sort().map(c => `<option value="${c}">${c}</option>`).join('');
+        // Seçim hâlâ geçerliyse geri koy
+        if ([...catSelect.options].some(o => o.value === current)) catSelect.value = current;
     }
     function renderList() {
         const listContainer = document.getElementById('listContainer');
         const emptyState = document.getElementById('emptyState');
+        updateFilters();   // <-- yeni kategori varsa menüye hemen yansısın
         listContainer.innerHTML = '';
         const filtered = getFilteredItems();
         if (filtered.length === 0) emptyState.classList.remove('hidden');
@@ -793,6 +798,7 @@
     });
 
     migrateRatingsToTen();
+    updateFilters();
     updateProfileUI();
     updateAdminUI();
 </script>
