@@ -102,7 +102,7 @@
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center mb-6">
                     <div class="bg-slate-800/50 p-3 rounded-lg border border-slate-700"><p class="text-xs text-gray-400 uppercase">Toplam İçerik</p><p id="statTotal" class="text-2xl font-bold text-blue-400">0</p></div>
                     <div class="bg-slate-800/50 p-3 rounded-lg border border-slate-700"><p class="text-xs text-gray-400 uppercase">İzlenen</p><p id="statWatched" class="text-2xl font-bold text-green-400">0</p></div>
-                    <div class="bg-slate-800/50 p-3 rounded-lg border border-slate-700"><p class="text-xs text-gray-400 uppercase">Ortalama Puan</p><p id="statAvg" class="text-2xl font-bold text-yellow-400">0.0</p></div>
+                    <div class="bg-slate-800/50 p-3 rounded-lg border border-slate-700"><p class="text-xs text-gray-400 uppercase">Ortalama Puan (10)</p><p id="statAvg" class="text-2xl font-bold text-yellow-400">0.0</p></div>
                     <div class="bg-slate-800/50 p-3 rounded-lg border border-slate-700"><p class="text-xs text-gray-400 uppercase">Toplam Süre</p><p id="statTime" class="text-2xl font-bold text-purple-400">0s</p></div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -177,9 +177,19 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs text-gray-400 mb-1">Puan</label>
+                            <label class="block text-xs text-gray-400 mb-1">Puan (10 üzerinden)</label>
                             <select id="ratingInput" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2.5 text-white focus:outline-none focus:border-yellow-500 text-sm">
-                                <option value="0">Puan Yok</option><option value="1">⭐ 1</option><option value="2">⭐⭐ 2</option><option value="3">⭐⭐⭐ 3</option><option value="4">⭐⭐⭐⭐ 4</option><option value="5">⭐⭐⭐⭐⭐ 5</option>
+                                <option value="0">Puan Yok</option>
+                                <option value="1">1 / 10</option>
+                                <option value="2">2 / 10</option>
+                                <option value="3">3 / 10</option>
+                                <option value="4">4 / 10</option>
+                                <option value="5">5 / 10</option>
+                                <option value="6">6 / 10</option>
+                                <option value="7">7 / 10</option>
+                                <option value="8">8 / 10</option>
+                                <option value="9">9 / 10</option>
+                                <option value="10">10 / 10</option>
                             </select>
                         </div>
                     </div>
@@ -335,6 +345,19 @@
     }
     function saveProfile() { localStorage.setItem('ultimateProfile', JSON.stringify(userProfile)); }
 
+    // 1-5 sisteminden kalma puanları 10'luk sisteme çevir (yalnızca bir kez)
+    function migrateRatingsToTen() {
+        let changed = false;
+        items.forEach(it => {
+            if (it.ratingScale !== 10) {
+                const old = Number(it.rating) || 0;
+                if (old > 0 && old <= 5) { it.rating = old * 2; changed = true; }
+                it.ratingScale = 10;
+            }
+        });
+        if (changed) saveData();
+    }
+
     function showToast(message, type = 'success') {
         const toast = document.createElement('div');
         toast.className = `flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl text-white text-sm transform transition-all duration-300 translate-x-full opacity-0 ${type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'}`;
@@ -344,7 +367,7 @@
         setTimeout(() => { toast.classList.add('translate-x-full', 'opacity-0'); setTimeout(() => toast.remove(), 300); }, 3000);
     }
 
-    // --- MODAL FABRİKASI (tek noktadan yönetim) ---
+    // --- MODAL FABRİKASI ---
     const MODAL_IDS = ['detailModal', 'profileModal', 'loginModal', 'confirmModal'];
     function closeAllModals(exceptId) {
         MODAL_IDS.forEach(id => { if (id !== exceptId) toggleModal(id, false); });
@@ -377,10 +400,16 @@
         confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
         newBtn.addEventListener('click', () => { toggleModal('confirmModal', false); onConfirm(); });
     }
+
+    // 10 üzerinden puan rozeti: "10/6" formatında
     function getStars(rating) {
-        let html = '';
-        for (let i = 1; i <= 5; i++) html += `<i class="fas fa-star ${i <= rating ? 'text-yellow-400' : 'text-gray-600'}"></i>`;
-        return html;
+        const r = Number(rating) || 0;
+        if (r <= 0) return '<span class="text-[10px] text-gray-500">Puan yok</span>';
+        const color = r >= 8 ? 'text-green-400' : r >= 5 ? 'text-yellow-400' : 'text-red-400';
+        return `<span class="inline-flex items-center gap-1">
+            <i class="fas fa-star ${color}"></i>
+            <span class="text-[11px] font-bold ${color}">10/${r}</span>
+        </span>`;
     }
 
     // --- PROFİL ---
@@ -564,6 +593,7 @@
             cover: document.getElementById('coverInput').value,
             status: document.getElementById('statusInput').value,
             rating: parseInt(document.getElementById('ratingInput').value),
+            ratingScale: 10,
             plot: document.getElementById('plotInput').value,
             note: document.getElementById('noteInput').value,
             progress: document.getElementById('progressInput').value,
@@ -727,7 +757,7 @@
         downloadFile(JSON.stringify(items, null, 2), `izleme_yedek.json`, "application/json"); showToast('JSON indirildi.', 'success');
     });
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
-        const headers = ["Ad", "Tür", "Kategori", "Yıl", "Puan", "Durum"];
+        const headers = ["Ad", "Tür", "Kategori", "Yıl", "Puan (10)", "Durum"];
         const rows = items.map(i => [i.title, i.type, i.genre, i.year, i.rating, i.status]);
         let csv = "data:text/csv;charset=utf-8,\uFEFF" + [headers, ...rows].map(e => e.join(";")).join("\n");
         downloadFile(csv, `izleme_yedek.csv`, "text/csv;charset=utf-8"); showToast('Excel indirildi.', 'success');
@@ -742,6 +772,10 @@
                     const map = new Map();
                     [...items, ...imported].forEach(it => {
                         const key = it.id ?? it.title + '|' + (it.year || '');
+                        if (it.ratingScale !== 10 && Number(it.rating) > 0 && Number(it.rating) <= 5) {
+                            it.rating = Number(it.rating) * 2;
+                        }
+                        it.ratingScale = 10;
                         map.set(key, { ...(map.get(key) || {}), ...it });
                     });
                     items = Array.from(map.values());
@@ -758,6 +792,7 @@
         if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); document.getElementById('searchInput').focus(); }
     });
 
+    migrateRatingsToTen();
     updateProfileUI();
     updateAdminUI();
 </script>
