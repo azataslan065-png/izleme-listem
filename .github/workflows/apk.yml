@@ -64,6 +64,10 @@ jobs:
         run: |
           if ls android/app/build/outputs/apk/*/*unsigned*.apk android/app/build/outputs/apk/*/*/*unsigned*.apk 2>/dev/null | grep -q .; then echo "::error::APK imzasiz"; exit 1; fi
           rm -f "$IMZA_DOSYA"
+      - name: Test derleme ciktisi
+        if: ${{ (github.event.inputs.kanal || 'kok') != 'kok' }}
+        uses: actions/upload-artifact@v4
+        with: { name: izleme-test-apk, path: 'android/app/build/outputs/apk/*/release/*.apk', retention-days: 3 }
       - name: Yayinla
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,6 +78,8 @@ jobs:
           cp android/app/build/outputs/apk/liste/release/*.apk "out/Izleme-Listem$E.apk"
           cp android/app/build/outputs/apk/yonetici/release/*.apk "out/Izleme-Yonetici$E.apk"
           ls -la out
+          # test APK'ları GitHub'da yayınlanmaz (yalnızca derleme çıktısı olarak 3 gün tutulur); dağıtım yalnızca Uygulama Merkezi'nden
+          if [ "$KANAL" != "kok" ]; then exit 0; fi
           gh release delete "$ETIKET" -y --cleanup-tag 2>/dev/null || true
           gh release create "$ETIKET" out/*.apk --title "$BASLIK (derleme $GITHUB_RUN_NUMBER)" \
             --notes "İzleme Listem ve İzleme Yönetici iki ayrı uygulama. Yönetici'de \"İzleme Listem'e bağla\" ile TMDB anahtarı, görünüm ve liste İzleme Listem'e geçer." \
