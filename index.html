@@ -190,13 +190,16 @@ html[data-theme=light] .selbar{background:#efe6ff}
 html[data-theme=light] .note,html[data-theme=light] .ov{color:#3c3556}
 html[data-theme=light] .stat{background:#fff}
 html[data-theme=light] .tools{background:linear-gradient(var(--bg) 85%,transparent)}
+.badge,.quick{color:#fff}.quick.done{color:#06241a}
+input[type=date]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-top:8px}
+.wf h2{margin-bottom:2px}.wf .sub{color:var(--mute);margin:0 0 6px;font-weight:600}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>İzleme <span>Listem</span></h1>
-    <div class="hb"><button class="ghost ic" id="stBtn" aria-label="İstatistikler">📊</button><button class="ghost ic" id="bulkTop" aria-label="TMDB'den doldur">✨</button><button class="ghost ic" id="thm" aria-label="Tema">☀️</button><button class="ghost" id="bk">Yedekle</button></div>
+    <div class="hb"><button class="ghost ic" id="stBtn" aria-label="İstatistikler">📊</button><button class="ghost ic" id="admBtn" aria-label="Yönetici paneli">⚙️</button><button class="ghost ic" id="thm" aria-label="Tema">☀️</button><button class="ghost" id="bk">Yedekle</button></div>
   </header>
   <div class="rm" id="rm" hidden><span id="rmT"></span><button id="rmGo">Yedekle</button><button id="rmX" aria-label="Sonra">✕</button></div>
 
@@ -291,8 +294,8 @@ html[data-theme=light] .tools{background:linear-gradient(var(--bg) 85%,transpare
   <p class="hint">Listeni ve afiş bağlantılarını dosya olarak sakla ya da eski bir yedeği geri yükle. Yüklenen yapımlar mevcut listeye eklenir; aynı ad ve kategorideki kayıtlar atlanır.</p>
   <button class="opt" id="exp"><s>⬇️</s><span><b>JSON Dışa Aktar (Yedekle)</b><small>Tüm listeni tek dosyada indir</small></span></button>
   <button class="opt" id="imp"><s>⬆️</s><span><b>JSON İçe Aktar (Yükle)</b><small>Yedek dosyasını listeye ekle</small></span></button>
-  <label for="tmKey">TMDB API anahtarı (otomatik afiş için)</label><input type="text" id="tmKey" placeholder="themoviedb.org → Ayarlar → API">
-  <button class="opt" id="bulkBtn"><s>✨</s><span><b>TMDB'den hepsini doldur</b><small>Afiş, tür, yıl, süre, özet, oyuncular</small></span></button>
+  
+  
   <label for="bkDays">Yedek hatırlatması</label><select id="bkDays"><option value="7">7 günde bir</option><option value="14">14 günde bir</option><option value="30">30 günde bir</option><option value="0">Kapalı</option></select>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </div></dialog>
@@ -301,21 +304,14 @@ html[data-theme=light] .tools{background:linear-gradient(var(--bg) 85%,transpare
 
 <dialog id="dSt"><div class="dp"><h2>İstatistikler</h2><select id="stY" aria-label="Yıl"></select><div id="stB"></div></div></dialog>
 
-<dialog id="dBulk"><div class="dp"><h2>TMDB'den doldur</h2>
-  <p class="hint" id="bkInfo"></p>
-  <label for="tmKey2">TMDB API anahtarı</label><input type="text" id="tmKey2" placeholder="themoviedb.org → Ayarlar → API">
-  <label class="chk"><input type="checkbox" id="bkForce"> Dolu afiş ve tür bilgilerini de güncelle</label>
-  <div class="pg"><i id="bkBar"></i></div><p class="hint" id="bkSt"></p><p class="hint" id="bkFail"></p>
-  <div class="acts"><button type="button" class="pri" id="bkGo">▶ Hepsini doldur</button><button type="button" id="bkStop" hidden>Durdur</button></div>
+<dialog id="dW"><div class="dp wf">
+  <h2>İzledin! 🎉</h2><p class="sub" id="wT"></p>
+  <label>Kaç puan verirsin?</label><div class="rf" id="wRs"></div>
+  <label>Ne zaman izledin?</label><div class="rf" id="wDs"></div><input type="date" id="wDt" hidden>
+  <label for="wN">Kısa yorum</label><textarea id="wN" maxlength="1000" placeholder="Nasıldı? (isteğe bağlı)"></textarea>
+  <label class="chk"><input type="checkbox" id="wF"> ❤ Favorilerime ekle</label>
+  <div class="acts"><button type="button" id="wSk">Puansız kaydet</button><button type="button" class="pri" id="wSv">Kaydet</button></div>
 </div></dialog>
-
-<!-- Confirm -->
-<dialog id="dAsk"><div class="dp">
-  <div class="aic">🗑️</div>
-  <h2 id="aT"></h2><p id="aM"></p>
-  <div class="acts"><button type="button" id="aNo">Vazgeç</button><button type="button" class="danger" id="aYes">Sil</button></div>
-</div></dialog>
-
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -416,8 +412,9 @@ function cardHTML(it){
 function toggle(id){
   var it=find(id);if(!it)return;
   var o=it.status,L={izlenecek:'izlenecekler',izleniyor:'izleniyor',izlendi:'izlendi'};
-  it.status=o==='izlendi'?'izlenecek':(o==='izlenecek'&&it.category==='Dizi')?'izleniyor':'izlendi';
-  if(it.status==='izlendi')it.watchedAt=Date.now();
+  var ns=o==='izlendi'?'izlenecek':(o==='izlenecek'&&it.category==='Dizi')?'izleniyor':'izlendi';
+  if(ns==='izlendi'){watchSheet(id);return}
+  it.status=ns;
   save();render();toast('“'+it.title+'” → '+L[it.status]);
 }
 function pickSel(id){var k=sel.indexOf(id);if(k>-1)sel.splice(k,1);else sel.push(id);render()}
@@ -544,7 +541,7 @@ function tmKey(){try{return localStorage.getItem('izleme.tmdb')||''}catch(e){ret
 function tmSearch(){
   var q=$('fName').value.trim(),k=tmKey();
   if(!q){toast('Önce yapım adını yaz');return}
-  if(!k){toast('Yedekle penceresine TMDB anahtarını gir');return}
+  if(!k){toast('Yönetici panelinden (⚙️) TMDB anahtarını gir');return}
   $('tList').innerHTML='<p class="hint">Aranıyor…</p>';$('dTm').showModal();
   fetch('https://api.themoviedb.org/3/search/multi?language=tr-TR&query='+encodeURIComponent(q)+'&api_key='+encodeURIComponent(k))
    .then(function(r){return r.json()})
@@ -659,32 +656,18 @@ function tmFill(it,k,force){
   }
   return p.then(function(m){if(!m)return false;return tmj('/'+m.t+'/'+m.id,k,'&append_to_response=credits').then(function(det){tmApply(it,det,m.t,force);return true})});
 }
-var bStop=false;
-function bulkList(){var f=$('bkForce').checked;return items.filter(function(i){return f||!i.tmdbId||i.tmdbType==='tv'})}
-function bulkOpen(){
-  $('dBk').close();$('tmKey2').value=tmKey();$('bkBar').style.width='0';$('bkSt').textContent='';$('bkFail').textContent='';
-  $('bkInfo').textContent=items.length+' yapımın '+bulkList().length+' tanesi doldurulacak (bilgisi eksik olanlar ve diziler). Dolu alanların üzerine yazılmaz.';
-  $('dBulk').showModal();
+var wId=null,wR=0,wD=0;
+function watchSheet(id){var it=find(id);if(!it)return;wId=id;wR=it.rating||0;wD=0;$('wT').textContent=it.title;$('wN').value=it.note||'';$('wF').checked=!!it.fav;$('wDt').value=new Date().toISOString().slice(0,10);wDraw();if($('dDet').open)$('dDet').close();if($('dRnd').open)$('dRnd').close();$('dW').showModal()}
+function wDraw(){
+  var h='';for(var n=1;n<=10;n++)h+='<button type="button" class="chip'+(wR===n?' on':'')+'" data-wr="'+n+'">'+n+'</button>';$('wRs').innerHTML=h;
+  $('wDs').innerHTML=['Bugün','Dün','Tarih seç'].map(function(t,i){return '<button type="button" class="chip'+(wD===i?' on':'')+'" data-wd="'+i+'">'+t+'</button>'}).join('');
+  $('wDt').hidden=wD!==2;
 }
-function bulkGo(){
-  var k=$('tmKey2').value.trim();if(!k){toast('Önce TMDB anahtarını gir');return}
-  try{localStorage.setItem('izleme.tmdb',k)}catch(e){}$('tmKey').value=k;
-  var list=bulkList(),force=$('bkForce').checked,i=0,ok=0,fail=[],keyBad=false;bStop=false;
-  if(!list.length){toast('Doldurulacak yapım yok');return}
-  $('bkGo').hidden=true;$('bkStop').hidden=false;$('bkFail').textContent='';
-  function finish(){
-    save();render();$('bkGo').hidden=false;$('bkStop').hidden=true;
-    $('bkBar').style.width=(bStop?i/list.length*100:100)+'%';
-    $('bkSt').textContent=(keyBad?'API anahtarı geçersiz.':(bStop?'Durduruldu. ':'Bitti. ')+ok+' yapım dolduruldu'+(fail.length?', '+fail.length+' eşleşmedi':'')+'.');
-    $('bkFail').textContent=fail.length?'Eşleşmeyenler (adını düzeltip tekrar dene): '+fail.join(', '):'';
-  }
-  (function next(){
-    if(bStop||i>=list.length){finish();return}
-    var it=list[i];$('bkSt').textContent=(i+1)+' / '+list.length+' · '+it.title;$('bkBar').style.width=(i/list.length*100)+'%';
-    tmFill(it,k,force).then(function(r){if(r)ok++;else fail.push(it.title)})
-      .catch(function(e){if(e&&e.message==='key'){bStop=true;keyBad=true}else fail.push(it.title)})
-      .then(function(){i++;if(i%10===0)save();setTimeout(next,120)});
-  })();
+function wSave(skip){
+  var it=find(wId);if(!it)return;it.status='izlendi';
+  if(!skip){it.rating=wR;it.note=$('wN').value.trim();it.fav=$('wF').checked}
+  var t=Date.now();if(wD===1)t-=864e5;else if(wD===2&&$('wDt').value)t=new Date($('wDt').value+'T12:00').getTime();
+  it.watchedAt=t;save();$('dW').close();render();toast('“'+it.title+'” izlendi'+(!skip&&wR?' · '+wR+'/10':''));
 }
 function epPlus(it){
   var s=it.season||1,e=(it.episode||0)+1,n=it.eps&&it.eps[s-1];
@@ -734,7 +717,7 @@ function theme(t){
 
 /* events */
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-toggle],[data-open],[data-tab],[data-tm],[data-pp],[data-d-ep],[data-ep],[data-d-re],[data-d-fav],[data-cat],[data-close],[data-d-toggle],[data-d-edit],[data-d-del],[data-r-watched],[data-r-again],[data-r-open],[data-r-spin],[data-pc],[data-pg]');
+  var t=e.target.closest('[data-toggle],[data-open],[data-tab],[data-tm],[data-pp],[data-d-ep],[data-ep],[data-wr],[data-wd],[data-d-re],[data-d-fav],[data-cat],[data-close],[data-d-toggle],[data-d-edit],[data-d-del],[data-r-watched],[data-r-again],[data-r-open],[data-r-spin],[data-pc],[data-pg]');
   if(!t){
     if(e.target.tagName==='DIALOG'){e.target.close()}
     return;
@@ -743,9 +726,11 @@ document.addEventListener('click',function(e){
   if(selMode&&(d.toggle||d.open)){pickSel(d.toggle||d.open)}
   else if(d.toggle){e.stopPropagation();toggle(d.toggle)}
   else if(d.open)openDetail(d.open);
-  else if(d.tab){tab=d.tab;render()}
+  else if(d.tab){tab=d.tab;if(tab==='izlendi'&&fSort==='new'){fSort='wa';$('sort').value='wa'}render()}
   else if(d.tm!==undefined)pickTm(+d.tm)
   else if(d.pp){var m=pP.indexOf(d.pp);if(m>-1)pP.splice(m,1);else pP.push(d.pp);pStart()}
+  else if(d.wr){wR=wR===+d.wr?0:+d.wr;wDraw()}
+  else if(d.wd!==undefined){wD=+d.wd;wDraw()}
   else if(d.dEp){var a=find(d.dEp);if(a){epPlus(a);save();render();openDetail(a.id)}}
   else if(d.ep){e.stopPropagation();var b=find(d.ep);if(b){epPlus(b);save();render()}}
   else if(d.dRe){var c=find(d.dRe);if(c){c.rewatch=(c.rewatch||0)+1;c.watchedAt=Date.now();save();render();openDetail(c.id);toast((c.rewatch+1)+'. kez izlendi')}}
@@ -763,7 +748,7 @@ document.addEventListener('click',function(e){
   else if(d.rOpen){$('dRnd').close();openDetail(d.rOpen)}
 });
 $('dRnd').addEventListener('close',function(){clearTimeout(rndTimer);pSpin=false});
-['dForm','dDet','dRnd','dBk','dTm','dSt','dBulk'].forEach(function(id){var p=$(id).querySelector('.dp');var b=document.createElement('button');b.type='button';b.className='x';b.dataset.close=id;b.setAttribute('aria-label','Kapat');b.textContent='✕';p.insertBefore(b,p.firstChild)});
+['dForm','dDet','dRnd','dBk','dTm','dSt','dW'].forEach(function(id){var p=$(id).querySelector('.dp');var b=document.createElement('button');b.type='button';b.className='x';b.dataset.close=id;b.setAttribute('aria-label','Kapat');b.textContent='✕';p.insertBefore(b,p.firstChild)});
 $('q').addEventListener('input',function(e){fQ=e.target.value;render()});
 $('gen').addEventListener('change',function(e){fGen=e.target.value;render()});
 $('sort').addEventListener('change',function(e){fSort=e.target.value;render()});
@@ -780,8 +765,6 @@ $('selDel').onclick=function(){
   ask(n+' yapım silinsin mi?','Seçili yapımlar kalıcı olarak silinecek.','Hepsini sil',function(){items=items.filter(function(i){return sel.indexOf(i.id)<0});save();endSel();toast(n+' yapım silindi')});
 };
 $('fFind').onclick=tmSearch;
-$('tmKey').value=tmKey();
-$('tmKey').addEventListener('change',function(e){try{localStorage.setItem('izleme.tmdb',e.target.value.trim());toast('Anahtar kaydedildi')}catch(x){}});
 $('addBtn').onclick=function(){openForm()};
 $('form').addEventListener('submit',submitForm);
 $('fCancel').onclick=function(){$('dForm').close()};
@@ -798,9 +781,8 @@ if(!th)th=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches
 theme(th);
 $('thm').onclick=function(){th=th==='light'?'dark':'light';try{localStorage.setItem('izleme.theme',th)}catch(e){}theme(th)};
 $('stBtn').onclick=openStats;$('stY').addEventListener('change',openStats);
-$('bulkTop').onclick=bulkOpen;$('bulkBtn').onclick=bulkOpen;$('bkGo').onclick=bulkGo;$('bkStop').onclick=function(){bStop=true};
-$('bkForce').addEventListener('change',bulkOpen2);
-function bulkOpen2(){$('bkInfo').textContent=items.length+' yapımın '+bulkList().length+' tanesi doldurulacak.'}
+$('wSv').onclick=function(){wSave(false)};$('wSk').onclick=function(){wSave(true)};
+$('admBtn').onclick=function(){location.href='admin.html'};
 try{$('bkDays').value=localStorage.getItem('izleme.bkDays')||'30'}catch(e){}
 $('bkDays').addEventListener('change',function(e){try{localStorage.setItem('izleme.bkDays',e.target.value)}catch(x){}remCheck()});
 $('rmGo').onclick=function(){$('dBk').showModal()};

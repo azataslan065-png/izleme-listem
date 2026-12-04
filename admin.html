@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15121d">
+<title>Yönetici Paneli · İzleme Listem</title>
+<style>
+:root{--bg:#0f0d16;--card:#1a1625;--card2:#251f35;--line:#3a3150;--text:#f2eefb;--mute:#a79fba;--accent:#ffb340;--ink:#1b1400;--ok:#4fd1a1;--bad:#ef6f6f}
+html[data-theme=light]{--bg:#f5f2fa;--card:#fff;--card2:#ece7f6;--line:#d9d2e8;--text:#1d1830;--mute:#6b6480}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(30px + env(safe-area-inset-bottom,0px))}
+.w{max-width:760px;margin:0 auto}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+h1{font-size:26px;margin:0}h1 span{color:var(--accent)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+a.back,.btn{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 13px;text-decoration:none;color:var(--text);font-weight:600;font-size:14px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.btn:disabled{opacity:.5}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 4px}
+.hint{color:var(--mute);font-size:13px;margin:4px 0 10px}
+input[type=text],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1;min-width:110px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 10px}
+.tabs button{white-space:nowrap;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:7px 13px;color:var(--mute);font-size:13.5px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:700}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:560px){.g{grid-template-columns:repeat(3,1fr)}}
+.c{background:var(--card2);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.c img,.c .ph{width:100%;aspect-ratio:2/3;object-fit:cover;display:grid;place-items:center;background:var(--bg);font-size:34px}
+.c div{padding:8px 9px 10px;display:flex;flex-direction:column;gap:6px;flex:1}
+.c b{font-size:13.5px;line-height:1.2}.c small{color:var(--mute)}
+.c button{margin-top:auto;background:var(--accent);color:var(--ink);border-radius:10px;padding:8px;font-weight:700;font-size:13px}
+.c button:disabled{background:var(--card);color:var(--ok)}
+.pg{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin:10px 0 6px}.pg i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#fff;color:#15121d;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="w">
+<header><h1>Yönetici <span>Paneli</span></h1><a class="back" href="index.html">← Listeye dön</a></header>
+
+<section>
+  <h2>TMDB anahtarı</h2>
+  <p class="hint">Afiş, bilgi doldurma ve yeni filmler bu anahtarı kullanır. themoviedb.org → Ayarlar → API.</p>
+  <input type="text" id="key" placeholder="API anahtarı (v3)" autocomplete="off">
+  <div class="row"><button class="btn pri" id="keySave">Kaydet</button><button class="btn" id="keyTest">Test et</button></div>
+  <p class="hint" id="keySt"></p>
+</section>
+
+<section>
+  <h2>Yeni filmler</h2>
+  <p class="hint">TMDB'den güncel yapımlara göz at; “Ekle” ile İzlenecek listene afişi ve bilgileriyle eklenir.</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="g" id="g"></div>
+  <div class="row"><button class="btn" id="more" hidden>Daha fazla göster</button></div>
+</section>
+
+<section>
+  <h2>TMDB'den hepsini doldur</h2>
+  <p class="hint" id="bInfo"></p>
+  <label class="chk"><input type="checkbox" id="bForce"> Dolu afiş ve tür bilgilerini de güncelle</label>
+  <div class="pg"><i id="bBar"></i></div><p class="hint" id="bSt"></p><p class="hint" id="bFail"></p>
+  <div class="row"><button class="btn pri" id="bGo">▶ Hepsini doldur</button><button class="btn" id="bStop" hidden>Durdur</button></div>
+</section>
+
+<section>
+  <h2>Düzenlemeler</h2>
+  <p class="hint" id="dInfo"></p>
+  <div class="row"><button class="btn" id="dup">Yinelenen kayıtları temizle</button><button class="btn" id="exp">Yedek indir (JSON)</button></div>
+  <label class="hint" for="bk" style="display:block;margin-top:12px">Yedek hatırlatması</label>
+  <select id="bk"><option value="7">7 günde bir</option><option value="14">14 günde bir</option><option value="30">30 günde bir</option><option value="0">Kapalı</option></select>
+  <label class="hint" for="th" style="display:block;margin-top:12px">Tema</label>
+  <select id="th"><option value="dark">Koyu</option><option value="light">Açık</option></select>
+</section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+'use strict';
+var KEY='izlemeListem.v1',$=function(i){return document.getElementById(i)};
+var TG={28:'Aksiyon',12:'Macera',35:'Komedi',80:'Suç',99:'Belgesel',18:'Dram',10751:'Aile',14:'Fantastik',36:'Tarih',27:'Korku',10402:'Müzikal',9648:'Gizem',10749:'Romantik',878:'Bilim Kurgu',53:'Gerilim',10752:'Savaş',10759:'Aksiyon',10765:'Bilim Kurgu',10768:'Savaş'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function load(){try{var d=JSON.parse(ls(KEY)||'[]');return Array.isArray(d)?d:[]}catch(e){return[]}}
+function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){toast('Kayıt yapılamadı: tarayıcı hafızası dolu olabilir.');return false}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+var tT;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(function(){t.classList.remove('show')},2400)}
+function key(){return(ls('izleme.tmdb')||'').trim()}
+function tmj(path,k,extra){return fetch('https://api.themoviedb.org/3'+path+'?language=tr-TR&api_key='+encodeURIComponent(k)+(extra||'')).then(function(r){if(r.status===401)throw new Error('key');return r.json()})}
+function tmApply(it,det,type,force){
+  it.tmdbId=det.id;it.tmdbType=type;
+  it.year=(det.release_date||det.first_air_date||'').slice(0,4);
+  it.runtime=det.runtime||(det.episode_run_time&&det.episode_run_time[0])||(det.last_episode_to_air&&det.last_episode_to_air.runtime)||it.runtime||0;
+  if(det.overview)it.overview=det.overview;
+  it.cast=((det.credits&&det.credits.cast)||[]).slice(0,4).map(function(c){return c.name}).join(', ');
+  if(det.poster_path&&(force||!it.poster))it.poster='https://image.tmdb.org/t/p/w500'+det.poster_path;
+  var gs=[];(det.genres||[]).forEach(function(g){if(TG[g.id]&&gs.indexOf(TG[g.id])<0)gs.push(TG[g.id])});
+  if(gs.length&&(force||!it.genre))it.genre=gs.slice(0,2).join(', ');
+  if(type==='tv'){
+    it.eps=(det.seasons||[]).filter(function(x){return x.season_number>0}).map(function(x){return x.episode_count});
+    it.nextAir=det.next_episode_to_air?det.next_episode_to_air.air_date:'';
+    it.lastAir=det.last_episode_to_air?det.last_episode_to_air.air_date:'';
+  }
+}
+function tmFill(it,k,force){
+  var q=it.title.replace(/\(\s*\d{4}\s*\)/g,'').trim(),lq=q.toLocaleLowerCase('tr');
+  function pick(r,t){var x=r.filter(function(a){return (a.title||a.name||'').toLocaleLowerCase('tr')===lq})[0]||r[0];return {id:x.id,t:t}}
+  var p;
+  if(it.tmdbId)p=Promise.resolve({id:it.tmdbId,t:it.tmdbType});
+  else{
+    var t1=it.category==='Dizi'?'tv':'movie',t2=t1==='tv'?'movie':'tv';
+    p=tmj('/search/'+t1,k,'&query='+encodeURIComponent(q)).then(function(d){
+      if((d.results||[]).length)return pick(d.results,t1);
+      return tmj('/search/'+t2,k,'&query='+encodeURIComponent(q)).then(function(d2){return (d2.results||[]).length?pick(d2.results,t2):null});
+    });
+  }
+  return p.then(function(m){if(!m)return false;return tmj('/'+m.t+'/'+m.id,k,'&append_to_response=credits').then(function(det){tmApply(it,det,m.t,force);return true})});
+}
+
+/* anahtar */
+$('key').value=key();
+$('keySave').onclick=function(){ls('izleme.tmdb',$('key').value.trim());toast('Anahtar kaydedildi');info()};
+$('keyTest').onclick=function(){
+  var k=$('key').value.trim();if(!k){$('keySt').textContent='Önce anahtarı gir.';return}
+  $('keySt').textContent='Test ediliyor…';
+  tmj('/configuration',k).then(function(d){$('keySt').textContent=d&&d.images?'✓ Anahtar çalışıyor.':'Anahtar geçersiz görünüyor.'}).catch(function(){$('keySt').textContent='Anahtar geçersiz ya da bağlantı yok.'});
+};
+
+/* yeni filmler */
+var TABS=[['Vizyonda','/movie/now_playing','&region=TR','movie'],['Yakında','/movie/upcoming','&region=TR','movie'],['Popüler filmler','/movie/popular','','movie'],['Bu hafta trend','/trending/all/week','','']],cur=0,page=1;
+$('tabs').innerHTML=TABS.map(function(t,i){return '<button data-t="'+i+'">'+t[0]+'</button>'}).join('');
+$('tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b){cur=+b.dataset.t;page=1;list()}};
+var shown=[];
+function has(a,x,t){return a.some(function(i){return (i.tmdbId===x.id&&i.tmdbType===t)||i.title.toLocaleLowerCase('tr')===(x.title||x.name||'').toLocaleLowerCase('tr')})}
+function list(){
+  var k=key();[].forEach.call($('tabs').children,function(b,i){b.classList.toggle('on',i===cur)});
+  if(!k){$('g').innerHTML='<p class="hint">Önce yukarıya TMDB anahtarını gir.</p>';$('more').hidden=true;return}
+  if(page===1){shown=[];$('g').innerHTML='<p class="hint">Yükleniyor…</p>'}
+  var T=TABS[cur];
+  tmj(T[1],k,T[2]+'&page='+page).then(function(d){
+    var r=(d.results||[]).filter(function(x){return x.media_type!=='person'}).map(function(x){x._t=T[3]||x.media_type;return x});
+    shown=shown.concat(r);draw();$('more').hidden=!(d.total_pages>page);
+  }).catch(function(){$('g').innerHTML='<p class="hint">Yüklenemedi. Anahtarı ve bağlantını kontrol et.</p>'});
+}
+function draw(){
+  var a=load();
+  $('g').innerHTML=shown.map(function(x,i){
+    var y=(x.release_date||x.first_air_date||'').slice(0,4),on=has(a,x,x._t);
+    return '<div class="c">'+(x.poster_path?'<img src="https://image.tmdb.org/t/p/w342'+x.poster_path+'" alt="" loading="lazy">':'<div class="ph">🎬</div>')+'<div><b>'+esc(x.title||x.name)+'</b><small>'+(x._t==='tv'?'Dizi':'Film')+(y?' · '+y:'')+(x.vote_average?' · ★'+x.vote_average.toFixed(1):'')+'</small><button data-a="'+i+'"'+(on?' disabled':'')+'>'+(on?'✓ Listede':'+ Ekle')+'</button></div></div>';
+  }).join('');
+}
+$('g').onclick=function(e){
+  var b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+  var x=shown[+b.dataset.a],k=key();b.disabled=true;b.textContent='Ekleniyor…';
+  tmj('/'+x._t+'/'+x.id,k,'&append_to_response=credits').then(function(det){
+    var a=load(),it={id:uid(),title:x.title||x.name,category:(det.genres||[]).some(function(g){return g.id===16})?'Animasyon':(x._t==='tv'?'Dizi':'Film'),status:'izlenecek',genre:'',series:'',order:0,rating:0,poster:'',note:'',season:0,episode:0,platform:'',tags:'',fav:false,watchedAt:0,added:Date.now()};
+    tmApply(it,det,x._t,true);a.push(it);if(save(a)){toast('“'+it.title+'” listeye eklendi');info()}draw();
+  }).catch(function(){toast('Eklenemedi');draw()});
+};
+$('more').onclick=function(){page++;list()};
+
+/* toplu doldurma */
+var bStop=false;
+function bList(){var f=$('bForce').checked;return load().filter(function(i){return f||!i.tmdbId||i.tmdbType==='tv'})}
+function info(){
+  var a=load();$('bInfo').textContent=a.length+' yapımın '+bList().length+' tanesi doldurulacak (bilgisi eksik olanlar ve diziler).';
+  $('dInfo').textContent=a.length+' kayıt · '+a.filter(function(i){return i.status==='izlendi'}).length+' izlendi · '+a.filter(function(i){return i.tmdbId}).length+' tanesi TMDB ile eşleşmiş.';
+}
+$('bForce').onchange=info;
+$('bStop').onclick=function(){bStop=true};
+$('bGo').onclick=function(){
+  var k=key();if(!k){toast('Önce TMDB anahtarını kaydet');return}
+  var all=load(),force=$('bForce').checked,ids=bList().map(function(i){return i.id}),n=0,ok=0,fail=[],bad=false;bStop=false;
+  if(!ids.length){toast('Doldurulacak yapım yok');return}
+  $('bGo').hidden=true;$('bStop').hidden=false;$('bFail').textContent='';
+  function done(){
+    $('bGo').hidden=false;$('bStop').hidden=true;$('bBar').style.width=(bStop?n/ids.length*100:100)+'%';
+    $('bSt').textContent=bad?'API anahtarı geçersiz.':(bStop?'Durduruldu. ':'Bitti. ')+ok+' yapım dolduruldu'+(fail.length?', '+fail.length+' eşleşmedi':'')+'.';
+    $('bFail').textContent=fail.length?'Eşleşmeyenler (adını düzeltip tekrar dene): '+fail.join(', '):'';info();
+  }
+  (function next(){
+    if(bStop||n>=ids.length){done();return}
+    var cur=load(),it=cur.filter(function(i){return i.id===ids[n]})[0];
+    if(!it){n++;next();return}
+    $('bSt').textContent=(n+1)+' / '+ids.length+' · '+it.title;$('bBar').style.width=(n/ids.length*100)+'%';
+    tmFill(it,k,force).then(function(r){if(r){ok++;save(cur)}else fail.push(it.title)})
+      .catch(function(e){if(e&&e.message==='key'){bStop=true;bad=true}else fail.push(it.title)})
+      .then(function(){n++;setTimeout(next,120)});
+  })();
+};
+
+/* düzenlemeler */
+$('dup').onclick=function(){
+  var a=load(),seen={},out=[];
+  a.forEach(function(i){var k=i.category+'|'+i.title.toLocaleLowerCase('tr');if(seen[k]){var f=seen[k];['rating','poster','note','genre'].forEach(function(p){if(!f[p]&&i[p])f[p]=i[p]});if(i.status==='izlendi'&&f.status!=='izlendi'){f.status='izlendi';f.watchedAt=i.watchedAt}}else{seen[k]=i;out.push(i)}});
+  var n=a.length-out.length;if(!n){toast('Yinelenen kayıt yok');return}
+  if(confirm(n+' yinelenen kayıt silinsin mi? (Dolu bilgiler korunur)')&&save(out)){toast(n+' kayıt temizlendi');info()}
+};
+$('exp').onclick=function(){
+  var text=JSON.stringify({app:'İzleme Listem',version:1,exported:new Date().toISOString(),items:load()},null,2);
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='izleme-listem-yedek-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();ls('izleme.lastBackup',Date.now());toast('Yedek indirildi');
+};
+$('bk').value=ls('izleme.bkDays')||'30';$('bk').onchange=function(){ls('izleme.bkDays',$('bk').value);toast('Kaydedildi')};
+var th=ls('izleme.theme')||(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+function theme(t){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;$('th').value=t}
+theme(th);$('th').onchange=function(){th=$('th').value;ls('izleme.theme',th);theme(th)};
+info();list();
+})();
+</script>
+</body>
+</html>
