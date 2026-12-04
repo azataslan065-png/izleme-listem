@@ -209,6 +209,47 @@ details.mf summary::-webkit-details-marker{display:none}details.mf summary:after
 .spl:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(8,6,14,.85))}
 .spl b{position:relative;z-index:1;color:#fff;font:800 28px var(--h);margin-bottom:calc(60px + env(safe-area-inset-bottom,0px));text-shadow:0 2px 12px rgba(0,0,0,.6)}
 .spl.out{opacity:0;pointer-events:none}
+/* v5 tasarım */
+header{padding-bottom:4px}h1{font-size:28px}
+.ghost.ic{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center}
+.ghost{border-radius:20px}
+.stats{display:flex;overflow-x:auto;gap:8px;scrollbar-width:none;margin:6px 0 8px}.stats::-webkit-scrollbar{display:none}
+.stat{flex:0 0 auto;min-width:92px;text-align:left;padding:10px 14px;border-radius:18px}
+.stat b{font-size:22px}
+.dist{border-radius:18px;padding:10px 14px}.bar{height:6px}
+.seg{border-radius:22px}.seg button{border-radius:18px}
+.search{border-radius:20px;padding:12px 16px}
+select{border-radius:20px;padding:10px 14px}
+.grid{gap:12px;padding-bottom:130px}
+.card{border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.28)}.card .pw{border-radius:22px}
+.info{padding:56px 12px 12px}.info h3{font-size:14px}
+.badge{background:rgba(15,12,22,.6);border-left:0;border-radius:20px;padding:4px 10px 4px 8px;font-size:11px;color:#fff}
+.badge:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:6px}
+.rate{top:40px;left:8px;border-radius:20px;padding:3px 9px;font-size:12px}
+.quick{width:36px;height:36px;font-size:15px;border:0;background:rgba(15,12,22,.6);backdrop-filter:blur(8px)}
+.qep{top:50px;height:30px;border-radius:15px}
+.dock{background:none;border:0;backdrop-filter:none;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.dock div{pointer-events:auto;max-width:420px;grid-template-columns:1fr 52px 52px;gap:8px;padding:8px;border-radius:32px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.dock .what{border-radius:24px;box-shadow:none;padding:15px 6px}
+.dock .add{width:52px;height:52px}
+.selbar{left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-radius:26px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+dialog{border-radius:30px 30px 0 0;max-width:560px}
+@media(min-width:640px){dialog{border-radius:30px}}
+.dp{padding:30px 20px calc(20px + env(safe-area-inset-bottom,0px))}.dp h2{font-size:22px}
+.x{width:38px;height:38px;right:14px;top:18px}
+input[type=text],input[type=url],input[type=number],textarea,.dp select{border-radius:16px;padding:13px 15px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts button{border-radius:18px;padding:14px 10px;min-width:0}
+.acts .pri{grid-column:1/-1;order:-1}
+.opt{border-radius:20px}
+.det{grid-template-columns:130px 1fr}.det .pw{box-shadow:0 12px 30px rgba(0,0,0,.4)}
+#dAsk{border-radius:28px}
+.toast{border-radius:22px;bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+html[data-theme=light] .card{box-shadow:0 8px 24px rgba(60,40,100,.18)}
+html[data-theme=light] .dock div{box-shadow:0 12px 40px rgba(60,40,100,.2)}
+.hb{flex-wrap:nowrap}h1{white-space:nowrap;font-size:26px}
+#bk{font-size:0;width:40px;height:40px;padding:0;border-radius:50%}#bk:before{content:"💾";font-size:17px}
 </style>
 </head>
 <body>
