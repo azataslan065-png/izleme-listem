@@ -63,6 +63,34 @@
     ls('izleme.snap', JSON.stringify(yeni)); ls('izleme.del', JSON.stringify(del));
   }
 
+  /* ── AYARLAR (2026-12-04): Liste ve Yönetici artık iki ayrı uygulama; telefonda kayıt alanları ayrı. TMDB anahtarı, görünüm (kapak,
+     renk, ad, uygulama kapağı), tema ve yedek hatırlatma süresi aynı eşitleme koduyla izleme/<id>/ayar/<alan> = { v, u } olarak taşınır.
+     Alan bazında birleşir: hangi uygulamada daha yeni değiştiyse o kalır. Yerel değişiklik, son eşitlemedeki değerle karşılaştırılarak bulunur. ── */
+  var AYAR = { cfg: 'izleme.cfg', theme: 'izleme.theme', tmdb: 'izleme.tmdb', bkDays: 'izleme.bkDays' };
+  function ayarTara(){
+    var snap = js('izleme.ayarSnap', {}), au = js('izleme.ayarU', {}), simdi = Date.now();
+    Object.keys(AYAR).forEach(function(a){
+      var v = ls(AYAR[a]) || '';
+      if (!(a in snap)) { if (v && !au[a]) au[a] = 1; }            // eski kurulumdan kalan değer: uzaktaki daha yeniyse o kazanır
+      else if (snap[a] !== v) au[a] = simdi;
+      snap[a] = v;
+    });
+    ls('izleme.ayarSnap', JSON.stringify(snap)); ls('izleme.ayarU', JSON.stringify(au));
+    return au;
+  }
+  function ayarBirlestir(uzak, g){
+    var au = ayarTara(), snap = js('izleme.ayarSnap', {}), geldi = false;
+    Object.keys(AYAR).forEach(function(a){
+      var x = uzak[a], lu = au[a] || 0;
+      if (x && typeof x.v === 'string' && (x.u || 0) > lu) {
+        if ((ls(AYAR[a]) || '') !== x.v) { if (x.v) ls(AYAR[a], x.v); else ls(AYAR[a], null); geldi = true; }
+        snap[a] = x.v; au[a] = x.u;
+      } else if (lu && (!x || (x.u || 0) < lu)) g['ayar/' + a] = { v: ls(AYAR[a]) || '', u: lu };
+    });
+    ls('izleme.ayarSnap', JSON.stringify(snap)); ls('izleme.ayarU', JSON.stringify(au));
+    return geldi;
+  }
+
   /* ── eşitle: uzaktakini al, yapım bazında birleştir, farkı geri yaz ── */
   // listedeki her yapıma damga vurup kaydeder (ilk bağlanışta: damgasız yapım uzağa yazılamaz)
   function damgala(){ var a = js(KEY, []); if (!Array.isArray(a)) a = []; stamp(a); ls(KEY, JSON.stringify(a)); }
@@ -73,8 +101,8 @@
     if (calisiyor) return calisiyor;
     calisiyor = Promise.all([db(), yol()]).then(function(r){
       var ref = r[0].ref(r[1]);
-      return ref.child('kayit').once('value').then(function(sn){
-        var uzak = sn.val() || {}, yerel = js(KEY, []), del = js('izleme.del', {}), harita = {}, g = {}, degisti = false;
+      return Promise.all([ref.child('kayit').once('value'), ref.child('ayar').once('value')]).then(function(sns){
+        var sn = sns[0], uzak = sn.val() || {}, yerel = js(KEY, []), del = js('izleme.del', {}), harita = {}, g = {}, degisti = false;
         if (!Array.isArray(yerel)) yerel = [];
         yerel.forEach(function(it){ if (it && it.id) harita[it.id] = it; });
         // uzaktan gelenler
@@ -94,6 +122,8 @@
           ls(KEY, JSON.stringify(liste)); ls('izleme.snap', JSON.stringify(sp));
         }
         ls('izleme.del', JSON.stringify(del));
+        var ayarGeldi = ayarBirlestir(sns[1].val() || {}, g);
+        if (ayarGeldi) setTimeout(function(){ try { window.dispatchEvent(new Event('izleme-ayar')); } catch (e) { } }, 0);
         var yazim = Object.keys(g).length ? ref.update(g) : Promise.resolve();
         return yazim.then(function(){ ls('izleme.lastSync', String(Date.now())); return liste.length; });
       });
@@ -115,14 +145,16 @@
     stamp: stamp, queue: queue, run: run, on: on,
     kod: function(){ var k = ls('izleme.syncKod'); return k ? yaz(k) : ''; },
     kodGecerli: gecerli,
-    // ilk telefon: yeni kod (listedeki her şey bu koda yüklenir)
+    // ilk telefon: yeni kod (listedeki her şey ve ayarlar bu koda yüklenir)
     baslat: function(){ ls('izleme.syncKod', uret()); damgala(); return run(); },
+    // diğer uygulamadan gelen bağlantı (Yönetici → "İzleme Listem'e bağla"): kod zaten doğru, uzak boş olsa da bağlanır
+    baglanDogrudan: function(k){ return window.IzSync.baglan(k, true); },
     // diğer telefon: var olan koda bağlan (iki liste birleşir)
-    baglan: function(k){
+    baglan: function(k, zorla){
       if (!gecerli(k)) return Promise.reject(new Error('kod'));
       var eski = ls('izleme.syncKod'); ls('izleme.syncKod', temiz(k));
-      return Promise.all([db(), yol()]).then(function(r){ return r[0].ref(r[1]).child('kayit').limitToFirst(1).once('value'); }).then(function(sn){
-        if (!sn.exists()) { ls('izleme.syncKod', eski); throw new Error('yok'); }
+      return Promise.all([db(), yol()]).then(function(r){ var ref = r[0].ref(r[1]); return Promise.all([ref.child('kayit').limitToFirst(1).once('value'), ref.child('ayar').limitToFirst(1).once('value')]); }).then(function(sn){
+        if (!sn[0].exists() && !sn[1].exists() && !zorla) { ls('izleme.syncKod', eski); throw new Error('yok'); }
         damgala(); return run();
       }, function(e){ ls('izleme.syncKod', eski); throw e; });
     },

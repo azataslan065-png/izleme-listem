@@ -55,6 +55,7 @@ input[type=text],input[type=password],select{width:100%;background:var(--bg);bor
 
 <section>
   <h2>Telefonlar arası eşitleme</h2>
+  <div id="syUyg" hidden><div class="row"><button class="btn pri" id="syListe">İzleme Listem'e bağla</button></div><p class="hint">Liste ile yönetici ayrı uygulamalar: TMDB anahtarı, görünüm ve liste bu bağlantıyla İzleme Listem'e geçer.</p></div>
   <div id="syKapali">
     <p class="hint">İlk telefonda “Eşitlemeyi başlat”a dokun; çıkan kodu diğer telefonda “Kodla bağlan”a gir. Hesap ya da şifre gerekmez.</p>
     <div class="row"><button class="btn pri" id="syBas">Eşitlemeyi başlat</button></div>
@@ -191,7 +192,7 @@ function tmFill(it,k,force){
 
 /* anahtar */
 $('key').value=key();
-$('keySave').onclick=function(){ls('izleme.tmdb',$('key').value.trim());toast('Anahtar kaydedildi');info()};
+$('keySave').onclick=function(){ls('izleme.tmdb',$('key').value.trim());toast('Anahtar kaydedildi');info();IzSync.queue()};
 $('keyTest').onclick=function(){
   var k=$('key').value.trim();if(!k){$('keySt').textContent='Önce anahtarı gir.';return}
   $('keySt').textContent='Test ediliyor…';
@@ -273,14 +274,14 @@ $('exp').onclick=function(){
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='izleme-listem-yedek-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.appendChild(a);a.click();a.remove();ls('izleme.lastBackup',Date.now());toast('Yedek indirildi');
 };
-$('bk').value=ls('izleme.bkDays')||'30';$('bk').onchange=function(){ls('izleme.bkDays',$('bk').value);toast('Kaydedildi')};
+$('bk').value=ls('izleme.bkDays')||'30';$('bk').onchange=function(){ls('izleme.bkDays',$('bk').value);toast('Kaydedildi');IzSync.queue()};
 var th=ls('izleme.theme')||(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
 function theme(t){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;$('th').value=t}
-theme(th);$('th').onchange=function(){th=$('th').value;ls('izleme.theme',th);theme(th)};
+theme(th);$('th').onchange=function(){th=$('th').value;ls('izleme.theme',th);theme(th);IzSync.queue()};
 
 /* görünüm */
 function cfg(){try{return JSON.parse(ls('izleme.cfg')||'{}')||{}}catch(e){return{}}}
-function setCfg(o){var c=cfg();for(var k in o)c[k]=o[k];try{localStorage.setItem('izleme.cfg',JSON.stringify(c))}catch(e){toast('Kaydedilemedi: görsel çok büyük olabilir')}applyCfg()}
+function setCfg(o){var c=cfg();for(var k in o)c[k]=o[k];try{localStorage.setItem('izleme.cfg',JSON.stringify(c))}catch(e){toast('Kaydedilemedi: görsel çok büyük olabilir')}applyCfg();IzSync.queue()}
 var COLS=['#ffb340','#ff7a90','#7bd88f','#5cc8ff','#b79cff','#ff9f6b'];
 function applyCfg(){
   var c=cfg(),cv=$('cov');
@@ -328,6 +329,19 @@ function syBitti(n){syShow();$('syS').textContent+=' · '+n+' kayıt.';info()}
 $('syBas').onclick=function(){$('syS').textContent='Başlatılıyor…';IzSync.baslat().then(syBitti,syHata)};
 $('syBag').onclick=function(){$('syS').textContent='Bağlanıyor…';IzSync.baglan($('syKod').value).then(function(n){toast('Bağlandı');syBitti(n)},syHata)};
 $('syGo').onclick=function(){$('syS').textContent='Eşitleniyor…';IzSync.run().then(syBitti,syHata)};
+/* (2026-12-04) Yönetici ayrı uygulama: "İzleme Listem'e bağla" eşitlemeyi açar (gerekirse) ve kodu İzleme Listem uygulamasına verir */
+var UYG=/IzlemeApp\//.test(navigator.userAgent),TESTS=/\/test\//.test(location.pathname);
+$('syUyg').hidden=!UYG;
+$('syListe').onclick=function(){
+  $('syS').textContent='Bağlanıyor…';
+  (IzSync.on()?IzSync.run():IzSync.baslat()).then(function(n){
+    syBitti(n);location.href=(TESTS?'izlemelistemtest':'izlemelistem')+'://bagla?kod='+IzSync.kod().replace(/-/g,'');
+    setTimeout(function(){$('syS').textContent='İzleme Listem açılmadıysa önce Uygulama Merkezi\'nden kur.'},3000);
+  },syHata);
+};
+window.addEventListener('izleme-ayar',function(){location.reload()});
+function syOto(){if(IzSync.on())IzSync.run().then(function(){syShow();info()},function(){})}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&started)syOto()});
 $('syOff').onclick=function(){if(!confirm('Bu telefon eşitlemeden çıkarılsın mı? Listen telefonda kalır.'))return;IzSync.kapat();syShow();toast('Bağlantı kaldırıldı (verilerin duruyor)')};
 /* giriş */
 function hs(p){
@@ -336,7 +350,7 @@ function hs(p){
   var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return Promise.resolve('f'+h);
 }
 var ph=ls('izleme.adminPw'),started=false;
-function start(){if(started)return;started=true;syShow();applyCfg();info();list()}
+function start(){if(started)return;started=true;syShow();applyCfg();info();list();syOto()}
 function unlock(){try{sessionStorage.setItem('izleme.admin','1')}catch(e){}$('lock').hidden=true;$('w').hidden=false;start()}
 $('lockBtn').onclick=function(){try{sessionStorage.removeItem('izleme.admin')}catch(e){}location.reload()};
 $('pwCh').onclick=function(){var p=prompt('Yeni şifre (en az 4 karakter):');if(!p)return;if(p.length<4){toast('En az 4 karakter olmalı');return}hs(p).then(function(h){ls('izleme.adminPw',h);ph=h;toast('Şifre değişti')})};
