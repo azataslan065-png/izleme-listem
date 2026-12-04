@@ -27,6 +27,7 @@
   function uret(){ var r = crypto.getRandomValues(new Uint8Array(12)), s = ''; for (var i = 0; i < 12; i++) s += ALF[r[i] % ALF.length]; return s; }
   function sha(t){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b), function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
   // bir yapımın içeriği (u ve yerel alanlar hariç) değişti mi
+  function dolu(it){ return (it.poster ? 4 : 0) + (it.tmdbId ? 2 : 0) + (it.overview ? 1 : 0); }
   function iz(it){ var o = {}; Object.keys(it || {}).sort().forEach(function(k){ if (k !== 'u') o[k] = it[k]; }); return JSON.stringify(o); }
 
   /* ── Firebase (gerektiğinde yüklenir) ── */
@@ -104,21 +105,34 @@
       return Promise.all([ref.child('kayit').once('value'), ref.child('ayar').once('value')]).then(function(sns){
         var sn = sns[0], uzak = sn.val() || {}, yerel = js(KEY, []), del = js('izleme.del', {}), harita = {}, g = {}, degisti = false;
         if (!Array.isArray(yerel)) yerel = [];
-        yerel.forEach(function(it){ if (it && it.id) harita[it.id] = it; });
+        var basH = {};   // eşitleme başlarken yerel kayıtların içeriği (eşitleme sürerken değişenleri ezmemek için)
+        yerel.forEach(function(it){ if (it && it.id) { harita[it.id] = it; basH[it.id] = iz(it); } });
         // uzaktan gelenler
         Object.keys(uzak).forEach(function(id){
           var x = uzak[id] || {}, l = harita[id], dl = del[id] || 0;
           if (x.silindi) { if (l && (l.u || 0) <= (x.u || 0)) { delete harita[id]; degisti = true; } if (dl && dl <= (x.u || 0)) delete del[id]; return; }
           if (dl && dl >= (x.u || 0)) return;                       // burada daha sonra silindi: aşağıda uzağa yazılır
           if (!l || (l.u || 0) < (x.u || 0)) { harita[id] = x; delete del[id]; degisti = true; }
+          /* (2026-12-05) Zaman damgası aynı ama içerik farklıysa (Yönetici'de doldurulan afişler sunucuya hiç gitmedi, iki taraf da "eşitim" sandı)
+             yereldeki yeniden damgalanır ve gönderilir; diğer taraf daha yeni damgalı olanı alır, böylece iki taraf yine aynı olur. */
+          else if (l && (l.u || 0) === (x.u || 0) && iz(l) !== iz(x)) {
+            // iki taraf da aynı kuralla aynı kazananı seçer: bilgisi dolu olan (afiş > TMDB > açıklama), eşitse içerik sırası
+            var pl = dolu(l), px = dolu(x);
+            if (pl > px || (pl === px && iz(l) > iz(x))) l.u = Date.now(); else harita[id] = x;
+            degisti = true;
+          }
         });
         // uzağa gidecekler
         Object.keys(harita).forEach(function(id){ var l = harita[id], x = uzak[id]; if (!l.u) l.u = 1; if (!x || x.silindi || (x.u || 0) < (l.u || 0)) g['kayit/' + id] = l; });
         Object.keys(del).forEach(function(id){ var x = uzak[id]; if (!x || !x.silindi) g['kayit/' + id] = { silindi: true, u: del[id] }; });
         var liste = Object.keys(harita).map(function(id){ return harita[id]; }).sort(function(a, b){ return (a.added || 0) - (b.added || 0); });
         if (degisti) {
-          // listeyi kaydet ve yeni durumu "bilinen" say (yeniden damgalanmasın)
-          var sp = {}; liste.forEach(function(it){ sp[it.id] = iz(it); });
+          // eşitleme sürerken (ör. toplu doldurma) yerelde değişen kayıt ezilmez: güncel hâli korunur, bir sonraki turda gönderilir
+          var simdiYerel = js(KEY, []); if (!Array.isArray(simdiYerel)) simdiYerel = [];
+          var degisen = {}; simdiYerel.forEach(function(it){ if (it && it.id && basH[it.id] !== undefined && iz(it) !== basH[it.id]) degisen[it.id] = it; });
+          liste = liste.map(function(it){ return degisen[it.id] || it; });
+          // listeyi kaydet ve yeni durumu "bilinen" say (yeniden damgalanmasın); korunan kayıtlar bilinmeyen kalır, damgalanıp gönderilir
+          var sp = {}; liste.forEach(function(it){ if (!degisen[it.id]) sp[it.id] = iz(it); });
           ls(KEY, JSON.stringify(liste)); ls('izleme.snap', JSON.stringify(sp));
         }
         ls('izleme.del', JSON.stringify(del));
