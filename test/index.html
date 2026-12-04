@@ -759,7 +759,7 @@ function tmApply(it,det,type,force){
   }
 }
 /* Ad içindeki yıl, sezon ve bölüm eklerini ayırır: "Gezegenimizde Yaşam 7. Bölüm" → q "Gezegenimizde Yaşam", bölüm 7 */
-function adaylar(q){var a=[],p=[];q.replace(/\(([^)]+)\)/g,function(_,x){x=x.trim();if(x&&!/^\d{4}$/.test(x))p.push(x)});var b=q.replace(/\([^)]*\)/g,' ').replace(/\s{2,}/g,' ').trim(),s=b.split(/\s+[\/|]\s+/).map(function(x){return x.trim()}).filter(Boolean);[b].concat(p,s.length>1?s:[]).forEach(function(x){if(x&&a.indexOf(x)===-1)a.push(x)});if(!a.length)a.push(q);return a}
+function adaylar(q){var a=[],p=[];q.replace(/\(([^)]+)\)/g,function(_,x){x=x.trim();if(x&&!/^\d{4}$/.test(x))p.push(x)});var b=q.replace(/\([^)]*\)/g,' ').replace(/\s{2,}/g,' ').trim(),s=b.split(/\s+[\/|]\s+/).map(function(x){return x.trim()}).filter(Boolean);[b].concat(p,s.length>1?s:[],b.indexOf(':')>0?b.split(':').map(function(x){return x.trim()}).filter(function(x){return x.length>2}):[]).forEach(function(x){if(x&&a.indexOf(x)===-1)a.push(x)});if(!a.length)a.push(q);return a}
 function baslikAyir(t){
   var s=String(t||''),sz=0,bl=0,m;
   s=s.replace(/\(\s*\d{4}\s*\)/g,' ');
@@ -773,7 +773,8 @@ function tmFill(it,k,force){
   /* (2026-12-04) "Gezegenimizde Yaşam 7. Bölüm" gibi adlar TMDB'de bulunmuyordu: aramaya bölüm/sezon ekiyle gidiliyordu.
      Artık ek ayıklanır (sezon/bölüm boşsa kayda yazılır), dizi olarak aranır; bulunmazsa Türkçe/özgün adla genel arama yapılır. */
   var ay=baslikAyir(it.title),q=ay.q,lq=q.toLocaleLowerCase('tr');
-  if(ay.dizi){if(!it.season&&ay.sezon)it.season=ay.sezon;if(!it.episode&&ay.bolum)it.episode=ay.bolum}
+  // (2026-12-05) Film/Animasyon adındaki "2. Bölüm" devam filmi demek (Kar Kraliçesi 2: Kar Kralı 2. Bölüm): dizi bölümü sayılmaz, film olarak aranır
+  if(ay.dizi&&it.category!=='Film'&&it.category!=='Animasyon'){if(!it.season&&ay.sezon)it.season=ay.sezon;if(!it.episode&&ay.bolum)it.episode=ay.bolum}
   function pick(r,t){var x=r.filter(function(a){return (a.title||a.name||a.original_title||a.original_name||'').toLocaleLowerCase('tr')===lq})[0]||r[0];return {id:x.id,t:t||x.media_type}}
   var p;
   if(it.tmdbId)p=Promise.resolve({id:it.tmdbId,t:it.tmdbType});
@@ -781,7 +782,7 @@ function tmFill(it,k,force){
     /* (2026-12-04) Ad birden çok biçimde yazılmış olabilir: "Okyanusta Av / Şeytan Üçgeni (Triangle)", "Dünyalı (The Man from Earth)".
        Adaylar sırayla denenir (parantezsiz ad, parantez içi özgün ad, / ile ayrılan adlar); adı birebir tutan sonuç bulunursa o alınır,
        hiçbirinde birebir yoksa ilk sonuç veren adayın ilk sonucu. */
-    var t1=(ay.dizi||it.category==='Dizi')?'tv':'movie',t2=t1==='tv'?'movie':'tv',ad=adaylar(q),yedek=null;
+    var t1=(it.category==='Dizi'||(ay.dizi&&it.category!=='Film'&&it.category!=='Animasyon'))?'tv':'movie',t2=t1==='tv'?'movie':'tv',ad=adaylar(q),yedek=null;
     var ara=function(i){
       if(i>=ad.length)return Promise.resolve(yedek);
       var aq=ad[i],al=aq.toLocaleLowerCase('tr');
