@@ -124,13 +124,25 @@
         ls('izleme.del', JSON.stringify(del));
         var ayarGeldi = ayarBirlestir(sns[1].val() || {}, g);
         if (ayarGeldi) setTimeout(function(){ try { window.dispatchEvent(new Event('izleme-ayar')); } catch (e) { } }, 0);
-        var yazim = Object.keys(g).length ? ref.update(g) : Promise.resolve();
-        return yazim.then(function(){ ls('izleme.lastSync', String(Date.now())); return liste.length; });
+        /* (2026-12-05) Toplu yazım tek parça (atomik): içlerinden biri reddedilirse HİÇBİRİ yazılmıyor, hata da sessizce yutuluyordu
+           (Yönetici'de doldurulan afişler İzleme Listem'e hiç gitmedi). Artık toplu yazım reddedilirse her kayıt tek tek yazılır;
+           yazılamayanlar ve hata 'izleme.syncHata'ya not edilir, ekranda gösterilir. */
+        var anahtar = Object.keys(g);
+        var yazim = !anahtar.length ? Promise.resolve([]) : ref.update(g).then(function(){ return []; }, function(e1){
+          return Promise.all(anahtar.map(function(k){ var o = {}; o[k] = g[k]; return ref.update(o).then(function(){ return null; }, function(e){ return k.replace('kayit/', '') + ': ' + (e && (e.code || e.message)); }); }))
+            .then(function(r){ r = r.filter(Boolean); if (!r.length) return []; r.ilk = String(e1 && (e1.code || e1.message)); return r; });
+        });
+        return yazim.then(function(hatalar){
+          ls('izleme.syncHata', hatalar.length ? JSON.stringify({ t: Date.now(), n: hatalar.length, ornek: hatalar.slice(0, 3), ilk: hatalar.ilk || '' }) : null);
+          ls('izleme.lastSync', String(Date.now())); return liste.length;
+        });
       });
     });
-    var son = function(){ calisiyor = null; };
-    calisiyor.then(son, son);
-    return calisiyor;
+    // takılı kalan eşitleme (ağ koptu, yanıt gelmedi) sonrakileri sonsuza dek bekletmesin: 25 sn sonra yenisine izin verilir
+    var bu = calisiyor, son = function(){ if (calisiyor === bu) calisiyor = null; };
+    bu.then(son, function(e){ ls('izleme.syncHata', JSON.stringify({ t: Date.now(), n: 0, ilk: String(e && (e.code || e.message)) })); son(); });
+    setTimeout(son, 25000);
+    return bu;
   }
 
   var bekle = null;
