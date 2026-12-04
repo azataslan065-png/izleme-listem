@@ -63,6 +63,11 @@ jobs:
             // KALDIR: A'daki "Listedeki yapımlar" bölümünden kaldır → C'den de gitmeli
             await A.p.fill('#lstAra','Anlik'); await A.p.click('#lst [data-sil="anlik1"]'); await A.p.waitForTimeout(6000);
             console.log('KALDIRMA (Yonetici):', await A.p.evaluate(()=>!JSON.parse(localStorage.getItem('izlemeListem.v1')).some(i=>i.id==='anlik1')), '| Liste sayfasi:', await C.evaluate(()=>!JSON.parse(localStorage.getItem('izlemeListem.v1')).some(i=>i.id==='anlik1')));
+            // AYNI DAMGA, FARKLI İÇERİK: A'da afiş eklenmiş ama damga değişmemiş (sunucuya hiç gitmemiş) → A gönderir, C (liste) afişi alır
+            await A.p.evaluate(()=>{const a=JSON.parse(localStorage.getItem('izlemeListem.v1'));const it=a.find(i=>i.id==='c1');it.poster='https://image.tmdb.org/t/p/w500/esit.jpg';localStorage.setItem('izlemeListem.v1',JSON.stringify(a));});
+            await C.evaluate(()=>IzSync.run()); await C.waitForTimeout(1500);
+            await A.p.click('#syGo'); await A.p.waitForTimeout(6000);
+            console.log('ESIT DAMGA (liste afisi aldi):', await C.evaluate(()=>(JSON.parse(localStorage.getItem('izlemeListem.v1')).find(i=>i.id==='c1')||{}).poster==='https://image.tmdb.org/t/p/w500/esit.jpg'), '| yonetici korudu:', await A.p.evaluate(()=>(JSON.parse(localStorage.getItem('izlemeListem.v1')).find(i=>i.id==='c1')||{}).poster==='https://image.tmdb.org/t/p/w500/esit.jpg'));
             console.log('GERCEK LISTEYE DOKUNULMADI:', await A.p.evaluate(()=>{ const ls=window.localStorage; for(let i=0;i<ls.length;i++){ const k=ls.key(i); if(k==='izlemeListem.v1') return false; } return true; }));
             console.log('SAYFA HATALARI:', JSON.stringify(A.e.concat(B.e).slice(0,5))); await b.close(); })().catch(e=>{ console.log('HATA', e.message); process.exit(1); });
           JS
