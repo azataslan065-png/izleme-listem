@@ -403,7 +403,10 @@ var selMode=false,sel=[],items=[],tab='izlenecek',fCat='Tümü',fGen='',fSort='n
 var $=function(id){return document.getElementById(id)};
 
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(d)?d:[]}catch(e){return[]}}
-function syncDone(){items=load().filter(function(i){return i&&i.id&&i.title});render()}
+/* (2026-12-04) İlk açılışta kartlar 2-3 kez yeniden çiziliyordu: açılış eşitlemesi ve anlık dinlemenin ilk iki olayı (liste + ayar) her biri
+   değişiklik olmasa da render() çağırıyordu. Artık liste gerçekten değiştiyse çizilir. */
+var _sonCizim=localStorage.getItem(KEY)||'';
+function syncDone(){var j=localStorage.getItem(KEY)||'';if(j===_sonCizim)return;_sonCizim=j;items=load().filter(function(i){return i&&i.id&&i.title});render()}
 function save(){try{if(window.IzSync)IzSync.stamp(items);localStorage.setItem(KEY,JSON.stringify(items));if(window.IzSync)IzSync.queue(syncDone)}catch(e){toast('Kayıt yapılamadı: tarayıcı hafızası dolu olabilir.')}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -737,6 +740,7 @@ function tmApply(it,det,type,force){
   }
 }
 /* Ad içindeki yıl, sezon ve bölüm eklerini ayırır: "Gezegenimizde Yaşam 7. Bölüm" → q "Gezegenimizde Yaşam", bölüm 7 */
+function adaylar(q){var a=[],p=[];q.replace(/\(([^)]+)\)/g,function(_,x){x=x.trim();if(x&&!/^\d{4}$/.test(x))p.push(x)});var b=q.replace(/\([^)]*\)/g,' ').replace(/\s{2,}/g,' ').trim(),s=b.split(/\s+[\/|]\s+/).map(function(x){return x.trim()}).filter(Boolean);[b].concat(p,s.length>1?s:[]).forEach(function(x){if(x&&a.indexOf(x)===-1)a.push(x)});if(!a.length)a.push(q);return a}
 function baslikAyir(t){
   var s=String(t||''),sz=0,bl=0,m;
   s=s.replace(/\(\s*\d{4}\s*\)/g,' ');
@@ -755,14 +759,22 @@ function tmFill(it,k,force){
   var p;
   if(it.tmdbId)p=Promise.resolve({id:it.tmdbId,t:it.tmdbType});
   else{
-    var t1=(ay.dizi||it.category==='Dizi')?'tv':'movie',t2=t1==='tv'?'movie':'tv';
-    p=tmj('/search/'+t1,k,'&query='+encodeURIComponent(q)).then(function(d){
-      if((d.results||[]).length)return pick(d.results,t1);
-      return tmj('/search/'+t2,k,'&query='+encodeURIComponent(q)).then(function(d2){
-        if((d2.results||[]).length)return pick(d2.results,t2);
-        return tmj('/search/multi',k,'&query='+encodeURIComponent(q)).then(function(d3){var r=(d3.results||[]).filter(function(x){return x.media_type==='movie'||x.media_type==='tv'});return r.length?pick(r):null});
+    /* (2026-12-04) Ad birden çok biçimde yazılmış olabilir: "Okyanusta Av / Şeytan Üçgeni (Triangle)", "Dünyalı (The Man from Earth)".
+       Adaylar sırayla denenir (parantezsiz ad, parantez içi özgün ad, / ile ayrılan adlar); adı birebir tutan sonuç bulunursa o alınır,
+       hiçbirinde birebir yoksa ilk sonuç veren adayın ilk sonucu. */
+    var t1=(ay.dizi||it.category==='Dizi')?'tv':'movie',t2=t1==='tv'?'movie':'tv',ad=adaylar(q),yedek=null;
+    var ara=function(i){
+      if(i>=ad.length)return Promise.resolve(yedek);
+      var aq=ad[i],al=aq.toLocaleLowerCase('tr');
+      return Promise.all([tmj('/search/'+t1,k,'&query='+encodeURIComponent(aq)),tmj('/search/'+t2,k,'&query='+encodeURIComponent(aq))]).then(function(ds){
+        var r=(ds[0].results||[]).map(function(x){return {x:x,t:t1}}).concat((ds[1].results||[]).map(function(x){return {x:x,t:t2}}));
+        var tam=r.filter(function(o){return [o.x.title,o.x.name,o.x.original_title,o.x.original_name].some(function(n){return n&&n.toLocaleLowerCase('tr')===al})})[0];
+        if(tam)return {id:tam.x.id,t:tam.t};
+        if(!yedek&&r.length)yedek={id:r[0].x.id,t:r[0].t};
+        return ara(i+1);
       });
-    });
+    };
+    p=ara(0);
   }
   return p.then(function(m){if(!m)return false;return tmj('/'+m.t+'/'+m.id,k,'&append_to_response=credits,videos,watch/providers&include_video_language=tr,en,null').then(function(det){tmApply(it,det,m.t,force);return true})});
 }
