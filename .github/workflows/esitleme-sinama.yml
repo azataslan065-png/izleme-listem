@@ -1,0 +1,35 @@
+# Test sürümünde telefonlar arası eşitlemeyi gerçek Firebase'de dener (yalnızca izleme_test'e yazar).
+name: Esitleme sinama
+on:
+  workflow_dispatch:
+jobs:
+  sina:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+      - run: |
+          cat > s.js <<'JS'
+          const { chromium } = require('playwright');
+          const U='https://azataslan065-png.github.io/izleme-listem/test/admin.html?t='+Date.now();
+          async function ac(b){ const c=await b.newContext(); const p=await c.newPage(); const e=[]; p.on('pageerror',x=>e.push(x.message)); p.on('dialog',d=>d.accept());
+            await p.goto(U); await p.fill('#lkP','sinama1'); if(await p.isVisible('#lkP2')) await p.fill('#lkP2','sinama1'); await p.click('#lk button'); await p.waitForSelector('#w:not([hidden])'); return {p,e}; }
+          (async()=>{ const b=await chromium.launch();
+            const A=await ac(b);
+            await A.p.evaluate(()=>{ const it=[{id:'a1',title:'Dune',category:'Film',status:'izlenecek',added:1},{id:'a2',title:'Gezegenimizde Yaşam 7. Bölüm',category:'Dizi',status:'izlenecek',added:2}]; localStorage.setItem('izlemeListem.v1',JSON.stringify(it)); });
+            await A.p.click('#syBas'); await A.p.waitForFunction(()=>/kayıt/.test(document.getElementById('syS').textContent),null,{timeout:30000});
+            const kod=(await A.p.textContent('#syKodY')).trim(); console.log('KOD URETILDI:', kod.length===14, '|', await A.p.textContent('#syS'));
+            const B=await ac(b);
+            await B.p.evaluate(()=>localStorage.setItem('izlemeListem.v1',JSON.stringify([{id:'b1',title:'Inception',category:'Film',status:'izlendi',added:3}])));
+            await B.p.fill('#syKod','AAAA-BBBB-CCCC'); await B.p.click('#syBag'); await B.p.waitForTimeout(6000); console.log('YANLIS KOD:', await B.p.textContent('#syS'));
+            await B.p.fill('#syKod',kod); await B.p.click('#syBag'); await B.p.waitForFunction(()=>/kayıt/.test(document.getElementById('syS').textContent),null,{timeout:30000});
+            console.log('B LISTESI:', await B.p.evaluate(()=>JSON.parse(localStorage.getItem('izlemeListem.v1')).map(i=>i.title).sort().join(', ')));
+            await A.p.click('#syGo'); await A.p.waitForTimeout(6000);
+            console.log('A LISTESI (B eklendi mi):', await A.p.evaluate(()=>JSON.parse(localStorage.getItem('izlemeListem.v1')).map(i=>i.title).sort().join(', ')));
+            // A'da silme → B'ye yansımalı
+            await A.p.evaluate(()=>{ const a=JSON.parse(localStorage.getItem('izlemeListem.v1')).filter(i=>i.id!=='a1'); IzSync.stamp(a); localStorage.setItem('izlemeListem.v1',JSON.stringify(a)); });
+            await A.p.click('#syGo'); await A.p.waitForTimeout(6000); await B.p.click('#syGo'); await B.p.waitForTimeout(6000);
+            console.log('SILME YANSIDI:', await B.p.evaluate(()=>!JSON.parse(localStorage.getItem('izlemeListem.v1')).some(i=>i.id==='a1')));
+            console.log('GERCEK LISTEYE DOKUNULMADI:', await A.p.evaluate(()=>{ const ls=window.localStorage; for(let i=0;i<ls.length;i++){ const k=ls.key(i); if(k==='izlemeListem.v1') return false; } return true; }));
+            console.log('SAYFA HATALARI:', JSON.stringify(A.e.concat(B.e).slice(0,5))); await b.close(); })().catch(e=>{ console.log('HATA', e.message); process.exit(1); });
+          JS
+          node s.js
