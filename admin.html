@@ -54,6 +54,22 @@ input[type=text],input[type=password],select{width:100%;background:var(--bg);bor
 <header><h1>Yönetici <span>Paneli</span></h1><span style="display:flex;gap:6px"><button class="btn" id="lockBtn">🔒 Kilitle</button><a class="back" href="index.html">← Liste</a></span></header>
 
 <section>
+  <h2>Telefonlar arası eşitleme</h2>
+  <div id="syKapali">
+    <p class="hint">İlk telefonda “Eşitlemeyi başlat”a dokun; çıkan kodu diğer telefonda “Kodla bağlan”a gir. Hesap ya da şifre gerekmez.</p>
+    <div class="row"><button class="btn pri" id="syBas">Eşitlemeyi başlat</button></div>
+    <input type="text" id="syKod" placeholder="Eşitleme kodu: XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="14" style="margin-top:12px">
+    <div class="row"><button class="btn" id="syBag">Kodla bağlan</button></div>
+  </div>
+  <div id="syAcik" hidden>
+    <p class="hint">Eşitleme kodun (diğer telefona bunu gir):</p>
+    <p id="syKodY" style="font:700 22px/1.2 ui-monospace,Menlo,monospace;letter-spacing:2px;margin:4px 0 8px;user-select:all"></p>
+    <div class="row"><button class="btn pri" id="syGo">Şimdi eşitle</button><button class="btn" id="syOff">Bağlantıyı kaldır</button></div>
+  </div>
+  <p class="hint" id="syS"></p>
+</section>
+
+<section>
   <h2>Görünüm</h2>
   <h2 style="font-size:15px;margin-top:6px">Uygulama kapağı</h2>
   <p class="hint">Uygulama açılırken tam ekran görünür (dokununca geçilir) ve ortadan kırpılıp uygulama simgesi olur. Simge değişince uygulamayı ana ekrana yeniden eklemen gerekebilir.</p>
@@ -104,6 +120,7 @@ input[type=text],input[type=password],select{width:100%;background:var(--bg);bor
 </section>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<script src="sync.js"></script>
 <script>
 (function(){
 'use strict';
@@ -112,17 +129,26 @@ var TG={28:'Aksiyon',12:'Macera',35:'Komedi',80:'Suç',99:'Belgesel',18:'Dram',1
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function load(){try{var d=JSON.parse(ls(KEY)||'[]');return Array.isArray(d)?d:[]}catch(e){return[]}}
-function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){toast('Kayıt yapılamadı: tarayıcı hafızası dolu olabilir.');return false}}
+function save(a){try{if(window.IzSync)IzSync.stamp(a);localStorage.setItem(KEY,JSON.stringify(a));if(window.IzSync)IzSync.queue();return true}catch(e){toast('Kayıt yapılamadı: tarayıcı hafızası dolu olabilir.');return false}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 var tT;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(function(){t.classList.remove('show')},2400)}
 function key(){return(ls('izleme.tmdb')||'').trim()}
 function tmj(path,k,extra){return fetch('https://api.themoviedb.org/3'+path+'?language=tr-TR&api_key='+encodeURIComponent(k)+(extra||'')).then(function(r){if(r.status===401)throw new Error('key');return r.json()})}
 function tmApply(it,det,type,force){
+  var vs=((det.videos&&det.videos.results)||[]).filter(function(v){return v.site==='YouTube'&&v.type==='Trailer'&&v.official===true});
+  vs.sort(function(a,b){return (b.iso_639_1==='tr')-(a.iso_639_1==='tr')||String(b.published_at).localeCompare(String(a.published_at))});
+  it.trailer=vs.length?{key:vs[0].key,name:vs[0].name}:null;
+  var wp=det['watch/providers']&&det['watch/providers'].results&&det['watch/providers'].results.TR;
+  it.wp=wp&&wp.flatrate?wp.flatrate.map(function(p){return p.provider_name}):[];
+  if(!it.platform&&it.wp.length)it.platform=it.wp[0];
+  it.vote=det.vote_average?+det.vote_average.toFixed(1):0;
+  var dr=((det.credits&&det.credits.crew)||[]).filter(function(c){return c.job==='Director'}).map(function(c){return c.name});
+  if(!dr.length&&det.created_by)dr=det.created_by.map(function(c){return c.name});it.dir=dr.slice(0,2).join(', ');it.release=det.release_date||'';
   it.tmdbId=det.id;it.tmdbType=type;
   it.year=(det.release_date||det.first_air_date||'').slice(0,4);
   it.runtime=det.runtime||(det.episode_run_time&&det.episode_run_time[0])||(det.last_episode_to_air&&det.last_episode_to_air.runtime)||it.runtime||0;
   if(det.overview)it.overview=det.overview;
-  it.cast=((det.credits&&det.credits.cast)||[]).slice(0,4).map(function(c){return c.name}).join(', ');
+  it.cast=((det.credits&&det.credits.cast)||[]).slice(0,6).map(function(c){return c.name}).join(', ');
   if(det.poster_path&&(force||!it.poster))it.poster='https://image.tmdb.org/t/p/w500'+det.poster_path;
   var gs=[];(det.genres||[]).forEach(function(g){if(TG[g.id]&&gs.indexOf(TG[g.id])<0)gs.push(TG[g.id])});
   if(gs.length&&(force||!it.genre))it.genre=gs.slice(0,2).join(', ');
@@ -132,19 +158,35 @@ function tmApply(it,det,type,force){
     it.lastAir=det.last_episode_to_air?det.last_episode_to_air.air_date:'';
   }
 }
+/* Ad içindeki yıl, sezon ve bölüm eklerini ayırır: "Gezegenimizde Yaşam 7. Bölüm" → q "Gezegenimizde Yaşam", bölüm 7 */
+function baslikAyir(t){
+  var s=String(t||''),sz=0,bl=0,m;
+  s=s.replace(/\(\s*\d{4}\s*\)/g,' ');
+  if((m=s.match(/\bS\s*(\d{1,2})\s*E\s*(\d{1,3})\b/i))){sz=+m[1];bl=+m[2];s=s.replace(m[0],' ')}
+  if((m=s.match(/(\d{1,2})\s*\.?\s*sezon\b/i))||(m=s.match(/\b(?:sezon|season)\s*(\d{1,2})\b/i))){sz=sz||+m[1];s=s.replace(m[0],' ')}
+  if((m=s.match(/(\d{1,3})\s*\.?\s*b[öo]l[üu]m\b/i))||(m=s.match(/\b(?:b[öo]l[üu]m|episode|ep)\s*\.?\s*(\d{1,3})\b/i))){bl=bl||+m[1];s=s.replace(m[0],' ')}
+  s=s.replace(/\s{2,}/g,' ').replace(/[\s\-–—:,.]+$/,'').replace(/^[\s\-–—:,.]+/,'').trim();
+  return {q:s||String(t||'').trim(),sezon:sz,bolum:bl,dizi:!!(sz||bl)};
+}
 function tmFill(it,k,force){
-  var q=it.title.replace(/\(\s*\d{4}\s*\)/g,'').trim(),lq=q.toLocaleLowerCase('tr');
-  function pick(r,t){var x=r.filter(function(a){return (a.title||a.name||'').toLocaleLowerCase('tr')===lq})[0]||r[0];return {id:x.id,t:t}}
+  /* (2026-12-04) "Gezegenimizde Yaşam 7. Bölüm" gibi adlar TMDB'de bulunmuyordu: aramaya bölüm/sezon ekiyle gidiliyordu.
+     Artık ek ayıklanır (sezon/bölüm boşsa kayda yazılır), dizi olarak aranır; bulunmazsa Türkçe/özgün adla genel arama yapılır. */
+  var ay=baslikAyir(it.title),q=ay.q,lq=q.toLocaleLowerCase('tr');
+  if(ay.dizi){if(!it.season&&ay.sezon)it.season=ay.sezon;if(!it.episode&&ay.bolum)it.episode=ay.bolum}
+  function pick(r,t){var x=r.filter(function(a){return (a.title||a.name||a.original_title||a.original_name||'').toLocaleLowerCase('tr')===lq})[0]||r[0];return {id:x.id,t:t||x.media_type}}
   var p;
   if(it.tmdbId)p=Promise.resolve({id:it.tmdbId,t:it.tmdbType});
   else{
-    var t1=it.category==='Dizi'?'tv':'movie',t2=t1==='tv'?'movie':'tv';
+    var t1=(ay.dizi||it.category==='Dizi')?'tv':'movie',t2=t1==='tv'?'movie':'tv';
     p=tmj('/search/'+t1,k,'&query='+encodeURIComponent(q)).then(function(d){
       if((d.results||[]).length)return pick(d.results,t1);
-      return tmj('/search/'+t2,k,'&query='+encodeURIComponent(q)).then(function(d2){return (d2.results||[]).length?pick(d2.results,t2):null});
+      return tmj('/search/'+t2,k,'&query='+encodeURIComponent(q)).then(function(d2){
+        if((d2.results||[]).length)return pick(d2.results,t2);
+        return tmj('/search/multi',k,'&query='+encodeURIComponent(q)).then(function(d3){var r=(d3.results||[]).filter(function(x){return x.media_type==='movie'||x.media_type==='tv'});return r.length?pick(r):null});
+      });
     });
   }
-  return p.then(function(m){if(!m)return false;return tmj('/'+m.t+'/'+m.id,k,'&append_to_response=credits').then(function(det){tmApply(it,det,m.t,force);return true})});
+  return p.then(function(m){if(!m)return false;return tmj('/'+m.t+'/'+m.id,k,'&append_to_response=credits,videos,watch/providers&include_video_language=tr,en,null').then(function(det){tmApply(it,det,m.t,force);return true})});
 }
 
 /* anahtar */
@@ -182,7 +224,7 @@ function draw(){
 $('g').onclick=function(e){
   var b=e.target.closest('[data-a]');if(!b||b.disabled)return;
   var x=shown[+b.dataset.a],k=key();b.disabled=true;b.textContent='Ekleniyor…';
-  tmj('/'+x._t+'/'+x.id,k,'&append_to_response=credits').then(function(det){
+  tmj('/'+x._t+'/'+x.id,k,'&append_to_response=credits,videos,watch/providers&include_video_language=tr,en,null').then(function(det){
     var a=load(),it={id:uid(),title:x.title||x.name,category:(det.genres||[]).some(function(g){return g.id===16})?'Animasyon':(x._t==='tv'?'Dizi':'Film'),status:'izlenecek',genre:'',series:'',order:0,rating:0,poster:'',note:'',season:0,episode:0,platform:'',tags:'',fav:false,watchedAt:0,added:Date.now()};
     tmApply(it,det,x._t,true);a.push(it);if(save(a)){toast('“'+it.title+'” listeye eklendi');info()}draw();
   }).catch(function(){toast('Eklenemedi');draw()});
@@ -191,7 +233,7 @@ $('more').onclick=function(){page++;list()};
 
 /* toplu doldurma */
 var bStop=false;
-function bList(){var f=$('bForce').checked;return load().filter(function(i){return f||!i.tmdbId||i.tmdbType==='tv'})}
+function bList(){var f=$('bForce').checked;return load().filter(function(i){return f||!i.tmdbId||i.tmdbType==='tv'||i.trailer===undefined||i.wp===undefined||i.dir===undefined})}
 function info(){
   var a=load();$('bInfo').textContent=a.length+' yapımın '+bList().length+' tanesi doldurulacak (bilgisi eksik olanlar ve diziler).';
   $('dInfo').textContent=a.length+' kayıt · '+a.filter(function(i){return i.status==='izlendi'}).length+' izlendi · '+a.filter(function(i){return i.tmdbId}).length+' tanesi TMDB ile eşleşmiş.';
@@ -275,6 +317,18 @@ $('cvF').onchange=function(e){
     };im.onerror=function(){toast('Görsel okunamadı')};im.src=r.result;
   };r.readAsDataURL(f);
 };
+/* eşitleme (Firebase, bkz. sync.js) */
+function syShow(){
+  var on=IzSync.on(),t=+ls('izleme.lastSync');
+  $('syKapali').hidden=on;$('syAcik').hidden=!on;$('syKodY').textContent=IzSync.kod();
+  $('syS').textContent=on?(t?'Son eşitleme: '+new Date(t).toLocaleString('tr-TR'):'Henüz eşitlenmedi.'):'';
+}
+function syHata(e){var m=String(e&&e.message);$('syS').textContent=m==='kod'?'Kod 12 harf/rakam olmalı.':m==='yok'?'Bu kodla eşitlenmiş bir liste bulunamadı.':'Eşitlenemedi. Bağlantını kontrol et.'}
+function syBitti(n){syShow();$('syS').textContent+=' · '+n+' kayıt.';info()}
+$('syBas').onclick=function(){$('syS').textContent='Başlatılıyor…';IzSync.baslat().then(syBitti,syHata)};
+$('syBag').onclick=function(){$('syS').textContent='Bağlanıyor…';IzSync.baglan($('syKod').value).then(function(n){toast('Bağlandı');syBitti(n)},syHata)};
+$('syGo').onclick=function(){$('syS').textContent='Eşitleniyor…';IzSync.run().then(syBitti,syHata)};
+$('syOff').onclick=function(){if(!confirm('Bu telefon eşitlemeden çıkarılsın mı? Listen telefonda kalır.'))return;IzSync.kapat();syShow();toast('Bağlantı kaldırıldı (verilerin duruyor)')};
 /* giriş */
 function hs(p){
   var s='izleme|'+p;
@@ -282,7 +336,7 @@ function hs(p){
   var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return Promise.resolve('f'+h);
 }
 var ph=ls('izleme.adminPw'),started=false;
-function start(){if(started)return;started=true;applyCfg();info();list()}
+function start(){if(started)return;started=true;syShow();applyCfg();info();list()}
 function unlock(){try{sessionStorage.setItem('izleme.admin','1')}catch(e){}$('lock').hidden=true;$('w').hidden=false;start()}
 $('lockBtn').onclick=function(){try{sessionStorage.removeItem('izleme.admin')}catch(e){}location.reload()};
 $('pwCh').onclick=function(){var p=prompt('Yeni şifre (en az 4 karakter):');if(!p)return;if(p.length<4){toast('En az 4 karakter olmalı');return}hs(p).then(function(h){ls('izleme.adminPw',h);ph=h;toast('Şifre değişti')})};
