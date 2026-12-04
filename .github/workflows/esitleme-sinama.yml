@@ -17,7 +17,7 @@ jobs:
             const A=await ac(b);
             await A.p.evaluate(()=>{ const it=[{id:'a1',title:'Dune',category:'Film',status:'izlenecek',added:1},{id:'a2',title:'Gezegenimizde Yaşam 7. Bölüm',category:'Dizi',status:'izlenecek',added:2}]; localStorage.setItem('izlemeListem.v1',JSON.stringify(it)); });
             A.p.on('console',m=>console.log('KONSOL',m.type(),m.text().slice(0,200))); A.p.on('requestfailed',q=>console.log('ISTEK HATA',q.url().slice(0,100),q.failure()&&q.failure().errorText));
-            await A.p.click('#syBas'); await A.p.waitForTimeout(12000); console.log('A DURUM:', await A.p.textContent('#syS'), '| kod:', await A.p.evaluate(()=>IzSync.kod()));
+            await A.p.click('#syBas'); await A.p.waitForTimeout(12000); 
             const kod=(await A.p.textContent('#syKodY')).trim(); console.log('KOD URETILDI:', kod.length===14, '|', await A.p.textContent('#syS'));
             const B=await ac(b);
             await B.p.evaluate(()=>localStorage.setItem('izlemeListem.v1',JSON.stringify([{id:'b1',title:'Inception',category:'Film',status:'izlendi',added:3}])));

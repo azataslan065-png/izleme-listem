@@ -64,6 +64,9 @@
   }
 
   /* ── eşitle: uzaktakini al, yapım bazında birleştir, farkı geri yaz ── */
+  // listedeki her yapıma damga vurup kaydeder (ilk bağlanışta: damgasız yapım uzağa yazılamaz)
+  function damgala(){ var a = js(KEY, []); if (!Array.isArray(a)) a = []; stamp(a); ls(KEY, JSON.stringify(a)); }
+
   var calisiyor = null;
   function run(){
     if (!on()) return Promise.resolve(0);
@@ -82,7 +85,7 @@
           if (!l || (l.u || 0) < (x.u || 0)) { harita[id] = x; delete del[id]; degisti = true; }
         });
         // uzağa gidecekler
-        Object.keys(harita).forEach(function(id){ var l = harita[id], x = uzak[id]; if (!x || x.silindi || (x.u || 0) < (l.u || 0)) g['kayit/' + id] = l; });
+        Object.keys(harita).forEach(function(id){ var l = harita[id], x = uzak[id]; if (!l.u) l.u = 1; if (!x || x.silindi || (x.u || 0) < (l.u || 0)) g['kayit/' + id] = l; });
         Object.keys(del).forEach(function(id){ var x = uzak[id]; if (!x || !x.silindi) g['kayit/' + id] = { silindi: true, u: del[id] }; });
         var liste = Object.keys(harita).map(function(id){ return harita[id]; }).sort(function(a, b){ return (a.added || 0) - (b.added || 0); });
         if (degisti) {
@@ -113,14 +116,14 @@
     kod: function(){ var k = ls('izleme.syncKod'); return k ? yaz(k) : ''; },
     kodGecerli: gecerli,
     // ilk telefon: yeni kod (listedeki her şey bu koda yüklenir)
-    baslat: function(){ ls('izleme.syncKod', uret()); stamp(js(KEY, [])); return run(); },
+    baslat: function(){ ls('izleme.syncKod', uret()); damgala(); return run(); },
     // diğer telefon: var olan koda bağlan (iki liste birleşir)
     baglan: function(k){
       if (!gecerli(k)) return Promise.reject(new Error('kod'));
       var eski = ls('izleme.syncKod'); ls('izleme.syncKod', temiz(k));
       return Promise.all([db(), yol()]).then(function(r){ return r[0].ref(r[1]).child('kayit').limitToFirst(1).once('value'); }).then(function(sn){
         if (!sn.exists()) { ls('izleme.syncKod', eski); throw new Error('yok'); }
-        stamp(js(KEY, [])); return run();
+        damgala(); return run();
       }, function(e){ ls('izleme.syncKod', eski); throw e; });
     },
     kapat: function(){ ['izleme.syncKod', 'izleme.lastSync'].forEach(function(k){ ls(k, null); }); adres = null; }
