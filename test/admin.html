@@ -148,8 +148,13 @@ var tT;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show'
 function key(){return(ls('izleme.tmdb')||'').trim()}
 function tmj(path,k,extra){return fetch('https://api.themoviedb.org/3'+path+'?language=tr-TR&api_key='+encodeURIComponent(k)+(extra||'')).then(function(r){if(r.status===401)throw new Error('key');return r.json()})}
 function tmApply(it,det,type,force){
-  var vs=((det.videos&&det.videos.results)||[]).filter(function(v){return v.site==='YouTube'&&v.type==='Trailer'&&v.official===true});
-  vs.sort(function(a,b){return (b.iso_639_1==='tr')-(a.iso_639_1==='tr')||String(b.published_at).localeCompare(String(a.published_at))});
+  /* (2026-12-04, kullanıcı: "Resmi fragmanları mümkün olduğunca Türkçe seç") Türkçe fragman TMDB'de çoğu zaman "resmi" işaretsiz ya da
+     İngilizce kayıtlı ama adında "Türkçe / Dublaj / Altyazılı" geçer. Puanla seçilir: Türkçe > resmi > fragman (tanıtım değil) > en yeni.
+     Resmi olmayan video yalnızca Türkçeyse kabul edilir. */
+  var trMi=function(v){return v.iso_639_1==='tr'||/t[üu]rk[çc]e|dublaj|altyaz/i.test(v.name||'')};
+  var puan=function(v){return (trMi(v)?100:0)+(v.official===true?30:0)+(v.type==='Trailer'?10:0)};
+  var vs=((det.videos&&det.videos.results)||[]).filter(function(v){return v.site==='YouTube'&&(v.type==='Trailer'||v.type==='Teaser')&&(v.official===true||trMi(v))});
+  vs.sort(function(a,b){return puan(b)-puan(a)||String(b.published_at).localeCompare(String(a.published_at))});
   it.trailer=vs.length?{key:vs[0].key,name:vs[0].name}:null;
   var wp=det['watch/providers']&&det['watch/providers'].results&&det['watch/providers'].results.TR;
   it.wp=wp&&wp.flatrate?wp.flatrate.map(function(p){return p.provider_name}):[];
