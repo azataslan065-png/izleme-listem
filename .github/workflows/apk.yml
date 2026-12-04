@@ -1,4 +1,4 @@
-# İzleme Listem APK'sı: tek uygulama, iki simge (İzleme Listem + İzleme Yönetici).
+# İzleme Listem ve İzleme Yönetici APK'ları (2026-12-04'ten beri iki ayrı uygulama; ayarlar ve liste eşitleme koduyla taşınır).
 # kanal=test → sayfalar test/ klasöründen, paket com.azat.izlemelistem.test, adı "TEST · …" (gerçek uygulamanın yanına ayrı kurulur).
 # kanal=kok  → kök sayfalar, paket com.azat.izlemelistem. Kök yalnızca yönetici onayıyla derlenir.
 # GitHub'a APK çıkması kullanıcıya güncelleme göstermez — yayın Uygulama Merkezi'nden "Güncelle" ile yapılır.
@@ -7,7 +7,8 @@ on:
   # kök sayfa ya da kabuk değişince kök APK kendiliğinden derlenir (Uygulama Merkezi'nde "Güncelle" ile yayınlanır)
   push:
     branches: [main]
-    paths: [android/**, .github/workflows/apk.yml, index.html, admin.html, sync.js, icon-192.png, icon-512.png, admin-192.png, admin-512.png]
+    # (2026-12-04) kabuk (android/) değişikliği kendiliğinden KÖKE derlenmez: önce kanal=test ile elle derlenir, onaydan sonra kanal=kok
+    paths: [index.html, admin.html, sync.js, icon-192.png, icon-512.png, admin-192.png, admin-512.png]
   workflow_dispatch:
     inputs:
       kanal:
@@ -69,10 +70,11 @@ jobs:
           KANAL: ${{ github.event.inputs.kanal || 'kok' }}
         run: |
           mkdir out
-          if [ "$KANAL" = "kok" ]; then AD=Izleme-Listem.apk; ETIKET=apk; BASLIK="İzleme Listem APK"; else AD=Izleme-Listem-TEST.apk; ETIKET=apk-test; BASLIK="İzleme Listem TEST APK"; fi
-          cp android/app/build/outputs/apk/release/*.apk "out/$AD"
+          if [ "$KANAL" = "kok" ]; then E=""; ETIKET=apk; BASLIK="İzleme Listem APK"; else E="-TEST"; ETIKET=apk-test; BASLIK="İzleme Listem TEST APK"; fi
+          cp android/app/build/outputs/apk/liste/release/*.apk "out/Izleme-Listem$E.apk"
+          cp android/app/build/outputs/apk/yonetici/release/*.apk "out/Izleme-Yonetici$E.apk"
           ls -la out
           gh release delete "$ETIKET" -y --cleanup-tag 2>/dev/null || true
-          gh release create "$ETIKET" "out/$AD" --title "$BASLIK (derleme $GITHUB_RUN_NUMBER)" \
-            --notes "Tek uygulama, iki simge: İzleme Listem ve İzleme Yönetici (aynı ayarlar). Telefona indirip kur; yeni sürüm eskisinin üstüne kurulur." \
+          gh release create "$ETIKET" out/*.apk --title "$BASLIK (derleme $GITHUB_RUN_NUMBER)" \
+            --notes "İzleme Listem ve İzleme Yönetici iki ayrı uygulama. Yönetici'de \"İzleme Listem'e bağla\" ile TMDB anahtarı, görünüm ve liste İzleme Listem'e geçer." \
             $( [ "$KANAL" = "kok" ] && echo --latest )

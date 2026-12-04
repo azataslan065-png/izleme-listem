@@ -3,8 +3,6 @@ package com.azat.izleme;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -22,9 +20,11 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
-/* İzleme Listem kabuğu. Tek uygulama, iki simge (bkz. AndroidManifest):
+/* İzleme Listem kabuğu. (2026-12-04) İki ayrı uygulama aynı kabuktan derlenir (bkz. build.gradle productFlavors):
      İzleme Listem   → index.html  (liste)
-     İzleme Yönetici → admin.html  (yönetici paneli; aynı kayıt alanı, ayarlar listede de geçerli)
+     İzleme Yönetici → admin.html  (yönetici paneli)
+   Kayıt alanları ayrı: ayarlar ve liste eşitleme koduyla taşınır. Yönetici'deki "İzleme Listem'e bağla", İzleme Listem'i
+   izlemelistem://bagla?kod=… ile açar; kabuk kodu sayfaya #bagla=… olarak verir (bkz. index.html baglaHash).
    Sayfalar APK'ya gömülüdür (bkz. ver()); TMDB, afişler ve telefonlar arası eşitleme (Firebase) internetten gelir. */
 public class Ana extends Activity {
     private static final String EV = "azataslan065-png.github.io", YOL = BuildConfig.YOL;
@@ -33,13 +33,19 @@ public class Ana extends Activity {
     private WebView w;
     private ValueCallback<Uri[]> dosyaGeri;
 
-    // hangi simgeden açıldı: yönetici simgesinin meta-data'sında sayfa = admin.html
-    private String sayfa() {
-        try {
-            ActivityInfo ai = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA);
-            if (ai.metaData != null) { String s = ai.metaData.getString("sayfa"); if (s != null && s.endsWith(".html")) return s; }
-        } catch (Exception ignored) { }
-        return BuildConfig.SAYFA;
+    private String adres(Intent i) {
+        String u = "https://" + EV + YOL + BuildConfig.SAYFA;
+        Uri d = i == null ? null : i.getData();
+        if (d != null && "bagla".equals(d.getHost())) {
+            String k = d.getQueryParameter("kod");
+            if (k != null && k.matches("[0-9A-Za-z-]{12,14}")) u += "#bagla=" + k;
+        }
+        return u;
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i); setIntent(i);
+        if (w != null && i.getData() != null) w.loadUrl(adres(i));
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -58,7 +64,7 @@ public class Ana extends Activity {
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
-        s.setUserAgentString(s.getUserAgentString() + " IzlemeApp/" + BuildConfig.VERSION_CODE);
+        s.setUserAgentString(s.getUserAgentString() + " IzlemeApp/" + BuildConfig.VERSION_CODE + " (" + BuildConfig.FLAVOR + ")");
         w.setOverScrollMode(View.OVER_SCROLL_NEVER);
         Indirme.kur(w, this);   // yönetici panelindeki "Yedek indir (JSON)" (bkz. Indirme)
         if (Build.VERSION.SDK_INT >= 26) w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
@@ -87,7 +93,7 @@ public class Ana extends Activity {
                 return true;
             }
         });
-        w.loadUrl("https://" + EV + YOL + sayfa());
+        w.loadUrl(adres(getIntent()));
         Magaza.denetle(this);   // güncelleme varsa Uygulama Merkezi'ne yönlendirir (bkz. Magaza)
     }
 

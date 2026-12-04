@@ -30,6 +30,24 @@ jobs:
             await A.p.evaluate(()=>{ const a=JSON.parse(localStorage.getItem('izlemeListem.v1')).filter(i=>i.id!=='a1'); IzSync.stamp(a); localStorage.setItem('izlemeListem.v1',JSON.stringify(a)); });
             await A.p.click('#syGo'); await A.p.waitForTimeout(6000); await B.p.click('#syGo'); await B.p.waitForTimeout(6000);
             console.log('SILME YANSIDI:', await B.p.evaluate(()=>!JSON.parse(localStorage.getItem('izlemeListem.v1')).some(i=>i.id==='a1')));
+            // AYARLAR: A'da TMDB anahtarı ve tema → B'ye geçmeli (ayrı uygulama gibi ayrı kayıt alanı)
+            await A.p.fill('#key','sinama-anahtar-123'); await A.p.click('#keySave'); await A.p.selectOption('#th','light');
+            await A.p.waitForTimeout(1000); await A.p.click('#syGo'); await A.p.waitForTimeout(6000);
+            await B.p.click('#syGo'); await B.p.waitForTimeout(7000);
+            console.log('AYAR GECTI (TMDB):', await B.p.evaluate(()=>localStorage.getItem('izleme.tmdb')==='sinama-anahtar-123'));
+            console.log('AYAR GECTI (tema):', await B.p.evaluate(()=>localStorage.getItem('izleme.theme')==='light'));
+            // LİSTE UYGULAMASI: Yönetici'nin bağla bağlantısıyla (#bagla=KOD) açılınca bağlanır, ayar ve liste gelir
+            const cc=await b.newContext(); const C=await cc.newPage(); const ce=[]; C.on('pageerror',x=>ce.push(x.message));
+            await C.goto('https://azataslan065-png.github.io/izleme-listem/test/index.html?t='+Date.now());
+            await C.evaluate(()=>localStorage.setItem('izlemeListem.v1',JSON.stringify([{id:'c1',title:'Matrix',category:'Film',status:'izlenecek',added:4}])));
+            await C.goto('https://azataslan065-png.github.io/izleme-listem/test/index.html?t='+Date.now()+'#bagla='+kod.replace(/-/g,''));
+            await C.waitForTimeout(14000);
+            console.log('LISTE BAGLANDI:', await C.evaluate(()=>IzSync.on()), '| hash temizlendi:', await C.evaluate(()=>!location.hash));
+            console.log('LISTE AYARI (TMDB):', await C.evaluate(()=>localStorage.getItem('izleme.tmdb')==='sinama-anahtar-123'));
+            console.log('LISTE BIRLESTI:', await C.evaluate(()=>JSON.parse(localStorage.getItem('izlemeListem.v1')).map(i=>i.title).sort().join(', ')));
+            await A.p.click('#syGo'); await A.p.waitForTimeout(6000);
+            console.log('YONETICIYE LISTEDEN GELDI (Matrix):', await A.p.evaluate(()=>JSON.parse(localStorage.getItem('izlemeListem.v1')).some(i=>i.id==='c1')));
+            console.log('LISTE SAYFA HATALARI:', JSON.stringify(ce.slice(0,5)));
             console.log('GERCEK LISTEYE DOKUNULMADI:', await A.p.evaluate(()=>{ const ls=window.localStorage; for(let i=0;i<ls.length;i++){ const k=ls.key(i); if(k==='izlemeListem.v1') return false; } return true; }));
             console.log('SAYFA HATALARI:', JSON.stringify(A.e.concat(B.e).slice(0,5))); await b.close(); })().catch(e=>{ console.log('HATA', e.message); process.exit(1); });
           JS

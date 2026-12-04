@@ -981,7 +981,7 @@ render();
 var th=null;try{th=localStorage.getItem('izleme.theme')}catch(e){}
 if(!th)th=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
 theme(th);
-$('thm').onclick=function(){th=th==='light'?'dark':'light';try{localStorage.setItem('izleme.theme',th)}catch(e){}theme(th)};
+$('thm').onclick=function(){th=th==='light'?'dark':'light';try{localStorage.setItem('izleme.theme',th)}catch(e){}theme(th);if(window.IzSync)IzSync.queue()};
 $('stBtn').onclick=openStats;$('stY').addEventListener('change',openStats);
 $('dTr').addEventListener('close',function(){$('trF').innerHTML=''});
 MOODS.forEach(function(m){['fMood','beM'].forEach(function(id){var o=document.createElement('option');o.textContent=m;$(id).appendChild(o)})});
@@ -1019,6 +1019,15 @@ if(cf.cover){var cv=$('cov');cv.style.backgroundImage='url("'+cf.cover+'")';cv.h
 remCheck();
 var lastSy=0;function autoSync(){if(!window.IzSync||!IzSync.on()||Date.now()-lastSy<60000)return;lastSy=Date.now();IzSync.run().then(syncDone).catch(function(){})}
 autoSync();document.addEventListener('visibilitychange',function(){if(!document.hidden)autoSync()});
+/* (2026-12-04) Yönetici ayrı uygulama: ayarları (TMDB anahtarı, görünüm, tema) eşitlemeyle gelir; gelince sayfa yenilenir.
+   Yönetici'deki "İzleme Listem'e bağla" bu uygulamayı #bagla=KOD ile açar: aynı eşitleme koduna bağlanır, iki tarafın listesi birleşir. */
+window.addEventListener('izleme-ayar',function(){location.reload()});
+function baglaHash(){
+  var m=location.hash.match(/bagla=([0-9A-Za-z-]{12,14})/);if(!m||!window.IzSync)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  IzSync.baglanDogrudan(m[1]).then(function(){toast('Yönetici ile bağlandı');syncDone();setTimeout(function(){location.reload()},900)},function(){toast('Bağlanamadı. İnternet bağlantını kontrol et.')});
+}
+baglaHash();window.addEventListener('hashchange',baglaHash);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>

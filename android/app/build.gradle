@@ -23,13 +23,26 @@ android {
         buildConfigField 'String', 'YOL', KANAL == 'test' ? '"/izleme-listem/test/"' : '"/izleme-listem/"'
     }
 
-    /* Tek uygulama: liste (index.html) ve yönetici paneli (admin.html) aynı uygulamanın içinde, çünkü TMDB anahtarı,
-       kapak, renk gibi ayarlar telefonun aynı kayıt alanında olmalı (iki ayrı uygulama birbirinin ayarını göremez). */
-    defaultConfig {
-        applicationId 'com.azat.izlemelistem' + (KANAL == 'test' ? '.test' : '')
-        resValue 'string', 'app_name', ON + 'İzleme Listem'
-        resValue 'string', 'yonetici_adi', ON + 'İzleme Yönetici'
-        buildConfigField 'String', 'SAYFA', '"index.html"'
+    /* (2026-12-04, kullanıcı: "O zaman yönetici ekle") İki ayrı uygulama: İzleme Listem (index.html) ve İzleme Yönetici (admin.html).
+       Kayıt alanları ayrı olduğu için TMDB anahtarı, görünüm ve liste eşitleme koduyla taşınır (bkz. sync.js, Yönetici → "İzleme Listem'e bağla").
+       İzleme Listem paket adını korur: eski kurulumun üstüne güncellenir, liste ve ayarlar yerinde kalır. */
+    def T = KANAL == 'test' ? '.test' : ''
+    flavorDimensions 'uyg'
+    productFlavors {
+        liste {
+            dimension 'uyg'
+            applicationId 'com.azat.izlemelistem' + T
+            resValue 'string', 'app_name', ON + 'İzleme Listem'
+            buildConfigField 'String', 'SAYFA', '"index.html"'
+            manifestPlaceholders = [sema: KANAL == 'test' ? 'izlemelistemtest' : 'izlemelistem']
+        }
+        yonetici {
+            dimension 'uyg'
+            applicationId 'com.azat.izlemeyonetici' + T
+            resValue 'string', 'app_name', ON + 'İzleme Yönetici'
+            buildConfigField 'String', 'SAYFA', '"admin.html"'
+            manifestPlaceholders = [sema: KANAL == 'test' ? 'izlemeyoneticitest' : 'izlemeyonetici']
+        }
     }
 
     signingConfigs {

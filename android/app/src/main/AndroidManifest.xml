@@ -10,14 +10,14 @@
       android:hardwareAccelerated="true" android:usesCleartextTraffic="false" android:allowBackup="false">
     <activity android:name=".Ana" android:exported="true"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
-        android:windowSoftInputMode="adjustResize">
+        android:windowSoftInputMode="adjustResize" android:launchMode="singleTask">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <!-- Yönetici → "İzleme Listem'e bağla": <sema>://bagla?kod=XXXXXXXXXXXX (eşitleme kodu) -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="${sema}" android:host="bagla"/>
+      </intent-filter>
     </activity>
-    <!-- Yönetici paneli: aynı uygulamanın ikinci simgesi (aynı kayıt alanı: TMDB anahtarı, kapak, renk listede de geçerli) -->
-    <activity-alias android:name=".Yonetici" android:targetActivity=".Ana" android:exported="true"
-        android:label="@string/yonetici_adi" android:icon="@mipmap/ic_yonetici" android:taskAffinity="${applicationId}.yonetici">
-      <meta-data android:name="sayfa" android:value="admin.html"/>
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity-alias>
   </application>
 </manifest>
