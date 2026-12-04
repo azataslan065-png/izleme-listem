@@ -4,6 +4,10 @@
 # GitHub'a APK çıkması kullanıcıya güncelleme göstermez — yayın Uygulama Merkezi'nden "Güncelle" ile yapılır.
 name: APK
 on:
+  # kök sayfa ya da kabuk değişince kök APK kendiliğinden derlenir (Uygulama Merkezi'nde "Güncelle" ile yayınlanır)
+  push:
+    branches: [main]
+    paths: [android/**, .github/workflows/apk.yml, index.html, admin.html, sync.js, icon-192.png, icon-512.png, admin-192.png, admin-512.png]
   workflow_dispatch:
     inputs:
       kanal:
@@ -53,7 +57,7 @@ jobs:
       - name: Derle
         working-directory: android
         env:
-          KANAL: ${{ github.event.inputs.kanal }}
+          KANAL: ${{ github.event.inputs.kanal || 'kok' }}
         run: gradle assembleRelease --no-daemon --console=plain
       - name: Imzayi dogrula
         run: |
@@ -62,7 +66,7 @@ jobs:
       - name: Yayinla
         env:
           GH_TOKEN: ${{ github.token }}
-          KANAL: ${{ github.event.inputs.kanal }}
+          KANAL: ${{ github.event.inputs.kanal || 'kok' }}
         run: |
           mkdir out
           if [ "$KANAL" = "kok" ]; then AD=Izleme-Listem.apk; ETIKET=apk; BASLIK="İzleme Listem APK"; else AD=Izleme-Listem-TEST.apk; ETIKET=apk-test; BASLIK="İzleme Listem TEST APK"; fi
