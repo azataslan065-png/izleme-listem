@@ -60,7 +60,7 @@ dialog#dEs::backdrop{background:rgba(5,3,10,.72);backdrop-filter:blur(3px)}
 .es-p header{display:flex;align-items:center;gap:10px}.es-p header div{flex:1;min-width:0}.es-p h3{margin:0;font-size:19px}.es-p header small{color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .es-p header button{width:38px;height:38px;border-radius:12px;background:var(--card2);color:var(--text);font-size:18px}
 .es-a{display:flex;gap:8px}.es-a input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 13px;font-size:15px}.es-a button{border-radius:14px;padding:0 16px;background:var(--accent);color:var(--ink);font-weight:700}
-#esR{overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-bottom:4px}#esR .hint{grid-column:1/-1;text-align:center}
+#esR{overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-bottom:4px}#esR .hint{grid-column:1/-1;text-align:center}#esSil{align-self:center;font-size:13.5px}
 .esk{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--card2);border-radius:14px;padding:6px;color:var(--text)}.esk img,.esk .ph{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--card);display:grid;place-items:center;font-size:26px}.esk b{font-size:12.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.esk small{color:var(--mute);font-size:11.5px}
 .pg{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin:10px 0 6px}.pg i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
 .chk{display:flex;gap:8px;align-items:center;margin-top:8px}
@@ -75,7 +75,7 @@ dialog#dEs::backdrop{background:rgba(5,3,10,.72);backdrop-filter:blur(3px)}
 </style>
 </head>
 <body>
-<dialog id="dEs"><div class="es-p"><header><div><h3>Eşleştir</h3><small id="esT"></small></div><button type="button" id="esX" aria-label="Kapat">✕</button></header><div class="es-a"><input id="esQ" type="search" placeholder="Ad ya da IMDb bağlantısı (tt…)" autocomplete="off"><button type="button" id="esGo">Ara</button></div><div id="esR"></div></div></dialog>
+<dialog id="dEs"><div class="es-p"><header><div><h3>Eşleştir</h3><small id="esT"></small></div><button type="button" id="esX" aria-label="Kapat">✕</button></header><div class="es-a"><input id="esQ" type="search" placeholder="Ad ya da IMDb bağlantısı (tt…)" autocomplete="off"><button type="button" id="esGo">Ara</button></div><div id="esR"></div><button type="button" class="btn" id="esSil">Eşleşmeyi kaldır</button></div></dialog>
 <dialog id="dSor"><form class="sor" id="sorF" method="dialog"><i id="sorI"></i><h3 id="sorT"></h3><p id="sorM"></p><input id="sorG" hidden autocomplete="off"><div class="bt"><button type="button" class="no" id="sorH">Vazgeç</button><button type="submit" class="ok" id="sorE">Tamam</button></div></form></dialog>
 <div style="position:fixed;left:50%;top:calc(4px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147482000;pointer-events:none;background:#f59e0b;color:#1a1200;font:800 10px/1 system-ui,sans-serif;letter-spacing:.14em;padding:4px 10px;border-radius:999px;opacity:.92">TEST SÜRÜMÜ</div>
 <div class="lock" id="lock"><form class="lk" id="lk"><h2 id="lkT"></h2><p class="hint" id="lkH"></p><input type="password" id="lkP" placeholder="Şifre" autocomplete="current-password"><input type="password" id="lkP2" placeholder="Şifre (tekrar)" autocomplete="new-password" hidden><button class="btn pri">Giriş</button><p class="hint" id="lkE" style="color:var(--bad);margin:0"></p><a class="back" href="index.html">← Listeye dön</a></form></div>
@@ -322,12 +322,17 @@ function esAra(){
 var esSon=[];
 $('esGo').onclick=esAra;$('esQ').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();esAra()}};
 $('esX').onclick=function(){$('dEs').close()};
+$('esSil').onclick=function(){var a=load(),it=esIt&&a.filter(function(i){return i.id===esIt.id})[0];if(!it)return;
+  if(it.coll){it.series='';delete it.coll;delete it.order}['tmdbId','tmdbType','poster','trailer','cast','dir','wp','overview','genre','year','runtime','vote','release','eps','anim','platform'].forEach(function(f){delete it[f]});
+  if(save(a)){toast('“'+it.title+'” eşleşmesi kaldırıldı');$('dEs').close();info();lstCiz()}};
 $('esR').onclick=function(e){
   var b=e.target.closest('[data-n]');if(!b||!esIt)return;var x=esSon[+b.dataset.n],k=ls('izleme.tmdb');
   $('esR').innerHTML='<p class="hint">Bilgiler alınıyor…</p>';
   tmj('/'+x._t+'/'+x.id,k,'&append_to_response=credits,videos,watch/providers&include_video_language=tr,en,null').then(function(det){
     var a=load(),it=a.filter(function(i){return i.id===esIt.id})[0];if(!it){$('dEs').close();return}
-    it.poster='';tmApply(it,det,x._t,true);if(x._t==='tv'&&it.category==='Film')it.category=it.anim?'Animasyon':'Dizi';if(x._t==='movie'&&it.category==='Dizi')it.category=it.anim?'Animasyon':'Film';
+    // önceki (yanlış) eşleşmeden kalanlar temizlenir: TMDB'den gelen seri adı, sıra, fragman, oyuncular vb. yeni yapımdan yeniden yazılır
+    if(it.coll){it.series='';delete it.coll;delete it.order}['poster','trailer','cast','dir','wp','overview','genre','year','runtime','vote','release','eps','anim','platform'].forEach(function(f){delete it[f]});
+    tmApply(it,det,x._t,true);if(x._t==='tv'&&it.category==='Film')it.category=it.anim?'Animasyon':'Dizi';if(x._t==='movie'&&it.category==='Dizi')it.category=it.anim?'Animasyon':'Film';
     if(save(a)){toast('“'+it.title+'” eşleştirildi');$('dEs').close();info();lstCiz()}
   },function(){toast('Bilgiler alınamadı');esAra()});
 };
