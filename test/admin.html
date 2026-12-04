@@ -36,6 +36,20 @@ input[type=text],input[type=password],input[type=search],select{width:100%;backg
 .c b{font-size:13.5px;line-height:1.2}.c small{color:var(--mute)}
 .c button{margin-top:auto;background:var(--accent);color:var(--ink);border-radius:10px;padding:8px;font-weight:700;font-size:13px}
 .c button:disabled{background:var(--card);color:var(--ok)}
+/* (2026-12-04, kullanıcı: "Bütün popup'ları sen tasarla") tarayıcının confirm/prompt kutuları yerine uygulamanın kendi penceresi (İzleme Listem'deki alt sayfa ile aynı dil) */
+dialog#dSor{border:1px solid var(--line);border-bottom:0;padding:0;color:var(--text);background:linear-gradient(180deg,#2a2438,#1c1727);border-radius:28px 28px 0 0;width:100%;max-width:460px;margin:auto auto 0;box-shadow:0 -10px 50px rgba(0,0,0,.5);animation:sorUp .26s cubic-bezier(.2,.9,.3,1)}
+@media(min-width:640px){dialog#dSor{margin:auto;border-radius:28px;border-bottom:1px solid var(--line)}}
+html[data-theme=light] dialog#dSor{background:#fff;box-shadow:0 -10px 50px rgba(0,0,0,.18)}
+dialog#dSor::backdrop{background:rgba(5,3,10,.72);backdrop-filter:blur(3px)}
+@keyframes sorUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sor{padding:26px 20px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;text-align:center}
+.sor i{width:58px;height:58px;margin:0 auto 2px;border-radius:18px;display:grid;place-items:center;font-size:28px;font-style:normal;background:var(--card2)}
+.sor i.uy{background:rgba(239,111,111,.16)}
+.sor h3{margin:0;font-size:20px}.sor p{margin:0;color:var(--mute);font-size:14.5px;line-height:1.45}
+.sor input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:13px 14px;text-align:center;font-size:16px}
+.sor input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.sor .bt{display:flex;gap:10px;margin-top:4px}.sor .bt button{flex:1;border-radius:14px;padding:13px;font-weight:700;font-size:15px}
+.sor .no{background:var(--card2);color:var(--text)}.sor .ok{background:var(--accent);color:var(--ink)}.sor .ok.kirmizi{background:var(--bad);color:#fff}
 .c button.kal{background:var(--card);color:var(--text);border:1px solid var(--line)}
 .lst{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:420px;overflow:auto}.lst div{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:12px;padding:8px 10px}.lst span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lst small{opacity:.65}.lst button{flex:none;padding:6px 10px;font-size:13px}
 .pg{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin:10px 0 6px}.pg i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
@@ -170,6 +184,10 @@ function tmApply(it,det,type,force){
   if(det.poster_path&&(force||!it.poster))it.poster='https://image.tmdb.org/t/p/w500'+det.poster_path;
   var gs=[];(det.genres||[]).forEach(function(g){if(TG[g.id]&&gs.indexOf(TG[g.id])<0)gs.push(TG[g.id])});
   if(gs.length&&(force||!it.genre))it.genre=gs.slice(0,2).join(', ');
+  /* (2026-12-04) Animasyon TMDB'de tür kimliği 16; tür listesinde (TG) karşılığı olmadığı için hiç yazılmıyordu ve Animasyon sekmesi boş kalıyordu.
+     Artık işaretlenir; "Film" olarak kayıtlı animasyon filmi Animasyon'a alınır. Film serisi (TMDB koleksiyonu) boşsa seri adı olarak yazılır. */
+  if((det.genres||[]).some(function(g){return g.id===16})){it.anim=true;if(it.category==='Film')it.category='Animasyon'}
+  if(det.belongs_to_collection&&det.belongs_to_collection.name){it.coll=det.belongs_to_collection.id;if(!it.series)it.series=det.belongs_to_collection.name.replace(/\s+(Serisi|Koleksiyonu|Collection)$/i,'').trim()}
   if(type==='tv'){
     it.eps=(det.seasons||[]).filter(function(x){return x.season_number>0}).map(function(x){return x.episode_count});
     it.nextAir=det.next_episode_to_air?det.next_episode_to_air.air_date:'';
@@ -303,7 +321,7 @@ $('dup').onclick=function(){
   var a=load(),seen={},out=[];
   a.forEach(function(i){var k=i.category+'|'+i.title.toLocaleLowerCase('tr');if(seen[k]){var f=seen[k];['rating','poster','note','genre'].forEach(function(p){if(!f[p]&&i[p])f[p]=i[p]});if(i.status==='izlendi'&&f.status!=='izlendi'){f.status='izlendi';f.watchedAt=i.watchedAt}}else{seen[k]=i;out.push(i)}});
   var n=a.length-out.length;if(!n){toast('Yinelenen kayıt yok');return}
-  if(confirm(n+' yinelenen kayıt silinsin mi? (Dolu bilgiler korunur)')&&save(out)){toast(n+' kayıt temizlendi');info()}
+  sor({ikon:'🧹',baslik:n+' yinelenen kayıt silinsin mi?',metin:'Aynı ad ve türdeki kayıtlar teke indirilir. Afiş, puan ve not gibi dolu bilgiler korunur.',evet:'Temizle',tehlike:true}).then(function(v){if(v&&save(out)){toast(n+' kayıt temizlendi');info();lstCiz()}})
 };
 /* (2026-12-04, kullanıcı: "json ile film ekleme ekle") JSON'dan ekleme: yedek dosyası ({items:[...]}), yapım dizisi ya da yalnızca adlar.
    Aynı ad ve türde olan atlanır; eklenenler eşitlemeyle İzleme Listem'e geçer. Okuma kuralları listedeki "JSON İçe Aktar" ile aynı. */
@@ -425,9 +443,18 @@ $('syListe').onclick=function(){
   },syHata);
 };
 window.addEventListener('izleme-ayar',function(){location.reload()});
+/* sor({ikon,baslik,metin,evet,tehlike,giris,tip}) → Promise: onayda true (giriş varsa yazılan metin), vazgeçince null */
+function sor(o){return new Promise(function(ok){
+  var d=$('sorD')||$('dSor');$('sorI').textContent=o.ikon||'❔';$('sorI').className=o.tehlike?'uy':'';$('sorT').textContent=o.baslik||'';$('sorM').textContent=o.metin||'';$('sorM').hidden=!o.metin;
+  var g=$('sorG');g.hidden=!o.giris;g.value='';g.type=o.tip||'text';g.placeholder=o.giris||'';
+  $('sorE').textContent=o.evet||'Tamam';$('sorE').className='ok'+(o.tehlike?' kirmizi':'');
+  var bit=function(v){d.close();ok(v)};
+  $('sorH').onclick=function(){bit(null)};$('sorF').onsubmit=function(e){e.preventDefault();bit(o.giris?g.value:true)};d.oncancel=function(){ok(null)};
+  d.showModal();if(o.giris)setTimeout(function(){g.focus()},80);
+})}
 function syOto(){if(IzSync.on())IzSync.run().then(function(){syShow();info()},function(){})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&started)syOto()});
-$('syOff').onclick=function(){if(!confirm('Bu telefon eşitlemeden çıkarılsın mı? Listen telefonda kalır.'))return;IzSync.kapat();syShow();toast('Bağlantı kaldırıldı (verilerin duruyor)')};
+$('syOff').onclick=function(){sor({ikon:'🔌',baslik:'Eşitleme kapatılsın mı?',metin:'Bu telefon eşitlemeden çıkar. Listen telefonda kalır; değişiklikler artık diğer uygulamaya ve telefonlara gitmez.',evet:'Kapat',tehlike:true}).then(function(v){if(!v)return;IzSync.kapat();syShow();toast('Bağlantı kaldırıldı (verilerin duruyor)')})};
 /* giriş */
 function hs(p){
   var s='izleme|'+p;
@@ -438,7 +465,7 @@ var ph=ls('izleme.adminPw'),started=false;
 function start(){if(started)return;started=true;syShow();applyCfg();info();list();lstCiz();syOto();IzSync.dinle(function(){syShow();info();lstCiz();if(shown.length)draw()})}
 function unlock(){try{sessionStorage.setItem('izleme.admin','1')}catch(e){}$('lock').hidden=true;$('w').hidden=false;start()}
 $('lockBtn').onclick=function(){try{sessionStorage.removeItem('izleme.admin')}catch(e){}location.reload()};
-$('pwCh').onclick=function(){var p=prompt('Yeni şifre (en az 4 karakter):');if(!p)return;if(p.length<4){toast('En az 4 karakter olmalı');return}hs(p).then(function(h){ls('izleme.adminPw',h);ph=h;toast('Şifre değişti')})};
+$('pwCh').onclick=function(){sor({ikon:'🔑',baslik:'Yeni şifre',metin:'Yönetici paneline girişte sorulur. En az 4 karakter.',giris:'Yeni şifre',tip:'password',evet:'Kaydet'}).then(function(p){if(!p)return;if(p.length<4){toast('En az 4 karakter olmalı');return}hs(p).then(function(h){ls('izleme.adminPw',h);ph=h;toast('Şifre değişti')})})};
 function adminIcons(){
   var c=cfg(),ml=document.querySelector('link[rel=manifest]');
   if(c.splash){$('lock').classList.add('bg');$('lock').style.backgroundImage='linear-gradient(rgba(15,13,22,.7),rgba(15,13,22,.9)),url("'+c.splash+'")'}
@@ -473,5 +500,6 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.s
 })();
 })();
 </script>
+<dialog id="dSor"><form class="sor" id="sorF" method="dialog"><i id="sorI"></i><h3 id="sorT"></h3><p id="sorM"></p><input id="sorG" hidden autocomplete="off"><div class="bt"><button type="button" class="no" id="sorH">Vazgeç</button><button type="submit" class="ok" id="sorE">Tamam</button></div></form></dialog>
 </body>
 </html>
