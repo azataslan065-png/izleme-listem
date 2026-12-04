@@ -80,15 +80,19 @@ public class Ana extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return ver(r); }
         });
-        // kapak / bant fotoğrafı seçimi (yönetici panelindeki <input type=file>)
+        // dosya seçimi: kapak / bant fotoğrafı ya da JSON (<input type=file>)
         w.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> g, FileChooserParams p) {
                 if (dosyaGeri != null) dosyaGeri.onReceiveValue(null);
                 dosyaGeri = g;
+                // (2026-12-04) Seçici sayfanın istediği türü açar: fotoğraf (kapak/bant) ya da JSON (film ekleme / içe aktarma).
+                // Önceden hep image/* açılıyordu; JSON dosyası seçilemiyordu. Birçok dosya yöneticisi .json'u tanımadığı için tüm dosyalar gösterilir.
+                boolean json = false;
+                for (String t : p.getAcceptTypes()) if (t != null && (t.contains("json") || t.contains(".json"))) json = true;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("image/*");
-                try { startActivityForResult(Intent.createChooser(i, "Fotoğraf seç"), DOSYA); }
+                i.setType(json ? "*/*" : "image/*");
+                try { startActivityForResult(Intent.createChooser(i, json ? "JSON dosyası seç" : "Fotoğraf seç"), DOSYA); }
                 catch (ActivityNotFoundException e) { dosyaGeri = null; return false; }
                 return true;
             }

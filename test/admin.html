@@ -116,7 +116,8 @@ input[type=text],input[type=password],select{width:100%;background:var(--bg);bor
 <section>
   <h2>Düzenlemeler</h2>
   <p class="hint" id="dInfo"></p>
-  <div class="row"><button class="btn" id="dup">Yinelenen kayıtları temizle</button><button class="btn" id="exp">Yedek indir (JSON)</button><button class="btn" id="pwCh">Şifreyi değiştir</button></div>
+  <div class="row"><button class="btn" id="dup">Yinelenen kayıtları temizle</button><button class="btn" id="imp">JSON'dan film ekle</button><button class="btn" id="exp">Yedek indir (JSON)</button><button class="btn" id="pwCh">Şifreyi değiştir</button></div>
+  <input type="file" id="impF" accept=".json,application/json" hidden>
   <label class="hint" for="bk" style="display:block;margin-top:12px">Yedek hatırlatması</label>
   <select id="bk"><option value="7">7 günde bir</option><option value="14">14 günde bir</option><option value="30">30 günde bir</option><option value="0">Kapalı</option></select>
   <label class="hint" for="th" style="display:block;margin-top:12px">Tema</label>
@@ -272,6 +273,55 @@ $('dup').onclick=function(){
   var n=a.length-out.length;if(!n){toast('Yinelenen kayıt yok');return}
   if(confirm(n+' yinelenen kayıt silinsin mi? (Dolu bilgiler korunur)')&&save(out)){toast(n+' kayıt temizlendi');info()}
 };
+/* (2026-12-04, kullanıcı: "json ile film ekleme ekle") JSON'dan ekleme: yedek dosyası ({items:[...]}), yapım dizisi ya da yalnızca adlar.
+   Aynı ad ve türde olan atlanır; eklenenler eşitlemeyle İzleme Listem'e geçer. Okuma kuralları listedeki "JSON İçe Aktar" ile aynı. */
+function pickKey(o,keys){for(var i=0;i<keys.length;i++){if(o[keys[i]]!=null&&o[keys[i]]!=='')return o[keys[i]]}return''}
+function normCat(v){
+  var s=String(v).toLocaleLowerCase('tr');
+  if(/anim|çizgi|cartoon|anime/.test(s))return 'Animasyon';
+  if(/dizi|series|show|tv/.test(s))return 'Dizi';
+  return 'Film';
+}
+function importJSON(file){
+  var items=load();
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);
+      var arr=Array.isArray(d)?d:(d.items||d.liste||d.list||d.data||[]);
+      if(!Array.isArray(arr))throw new Error('format');
+      arr=arr.map(function(o){return typeof o==='string'?{title:o}:o});   // yalnızca adlardan oluşan liste de olur: ["Dune","Inception"]
+      var added=0,skipped=0,now=Date.now();
+      arr.forEach(function(o,idx){
+        if(!o||typeof o!=='object')return;
+        var title=String(pickKey(o,['title','baslik','başlık','ad','isim','name'])).trim();
+        if(!title){skipped++;return}
+        var cat=normCat(pickKey(o,['category','kategori','tip','type'])||'Film');
+        var dup=items.some(function(i){return i.title.toLocaleLowerCase('tr')===title.toLocaleLowerCase('tr')&&i.category===cat});
+        if(dup){skipped++;return}
+        var st=String(pickKey(o,['status','durum','watched','izlendi'])).toLocaleLowerCase('tr');
+        var watched=o.watched===true||o.izlendi===true||st==='izlendi'||st==='watched'||st==='true';
+        var rating=Math.max(0,Math.min(10,Math.round(parseFloat(String(pickKey(o,['rating','puan','score'])).replace(',','.'))||0)));
+        items.push({id:uid(),title:title,category:cat,
+          genre:String(pickKey(o,['genre','tur','tür'])).trim(),
+          series:String(pickKey(o,['series','seri','seriAdi'])).trim(),
+          order:parseInt(pickKey(o,['order','sira','sıra','seriesOrder','seriSirasi']),10)||0,
+          rating:rating,
+          poster:String(pickKey(o,['poster','afis','afiş','image','img','cover','posterUrl'])).trim(),
+          note:String(pickKey(o,['note','not','notes','notlar'])).trim(),
+          status:(st==='izleniyor'?'izleniyor':watched?'izlendi':'izlenecek'),season:parseInt(o.season||o.sezon,10)||0,episode:parseInt(o.episode||o.bolum,10)||0,platform:String(o.platform||'').trim(),tags:String(o.tags||o.etiketler||'').trim(),fav:o.fav===true,watchedAt:parseInt(o.watchedAt,10)||0,
+          added:parseInt(o.added,10)||now+idx,lists:Array.isArray(o.lists)?o.lists:[],mood:o.mood||'',tmdbId:o.tmdbId,tmdbType:o.tmdbType,year:o.year,runtime:o.runtime,overview:o.overview,cast:o.cast,dir:o.dir,trailer:o.trailer,wp:o.wp,vote:o.vote,eps:o.eps,nextAir:o.nextAir,lastAir:o.lastAir,release:o.release,rewatch:o.rewatch,next:o.next,ord:o.ord});
+        added++;
+      });
+      if(added&&!save(items))return;info();
+      toast(added+' yapım eklendi'+(skipped?', '+skipped+' atlandı (zaten listede)':'')+(added?' · bilgiler için "Hepsini doldur"':''));
+    }catch(e){toast('Dosya okunamadı: geçerli bir JSON yedeği seç')}
+  };
+  r.onerror=function(){toast('Dosya okunamadı')};
+  r.readAsText(file);
+}
+$('imp').onclick=function(){$('impF').click()};
+$('impF').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)importJSON(f)};
 $('exp').onclick=function(){
   var text=JSON.stringify({app:'İzleme Listem',version:1,exported:new Date().toISOString(),items:load()},null,2);
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='izleme-listem-yedek-'+new Date().toISOString().slice(0,10)+'.json';
