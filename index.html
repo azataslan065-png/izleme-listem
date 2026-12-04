@@ -193,13 +193,30 @@ html[data-theme=light] .tools{background:linear-gradient(var(--bg) 85%,transpare
 .badge,.quick{color:#fff}.quick.done{color:#06241a}
 input[type=date]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-top:8px}
 .wf h2{margin-bottom:2px}.wf .sub{color:var(--mute);margin:0 0 6px;font-weight:600}
+.rnd .rf{gap:6px;margin:8px 0}
+.rnd .rf.one{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding-bottom:2px}
+.rnd .rf.one::-webkit-scrollbar{display:none}.rnd .rf.one .chip{flex:none}
+details.mf{margin:2px 0 4px}details.mf summary{cursor:pointer;color:var(--mute);font-size:13.5px;padding:6px;list-style:none}
+details.mf summary::-webkit-details-marker{display:none}details.mf summary:after{content:" ▾"}details.mf[open] summary:after{content:" ▴"}
+.sc.spin{animation:none}
+.sc.tk .pw{animation:sfade .45s ease both}
+.sc.fin .pw{animation:sfin .8s ease-out both}
+@keyframes sfade{from{opacity:.1}to{opacity:1}}
+@keyframes sfin{from{opacity:.2;transform:scale(.96)}to{opacity:1;transform:none}}
+.cover{height:130px;margin:0 -14px 4px;border-radius:0 0 24px 24px;background:var(--card2) center/cover;position:relative;overflow:hidden}
+.cover:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,var(--bg))}
+.spl{position:fixed;inset:0;z-index:100;background:#0f0d16 center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;transition:opacity .7s ease}
+.spl:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(8,6,14,.85))}
+.spl b{position:relative;z-index:1;color:#fff;font:800 28px var(--h);margin-bottom:calc(60px + env(safe-area-inset-bottom,0px));text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.spl.out{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="cover" id="cov" hidden></div>
   <header>
     <h1>İzleme <span>Listem</span></h1>
-    <div class="hb"><button class="ghost ic" id="stBtn" aria-label="İstatistikler">📊</button><button class="ghost ic" id="admBtn" aria-label="Yönetici paneli">⚙️</button><button class="ghost ic" id="thm" aria-label="Tema">☀️</button><button class="ghost" id="bk">Yedekle</button></div>
+    <div class="hb"><button class="ghost ic" id="stBtn" aria-label="İstatistikler">📊</button><button class="ghost ic" id="thm" aria-label="Tema">☀️</button><button class="ghost" id="bk">Yedekle</button></div>
   </header>
   <div class="rm" id="rm" hidden><span id="rmT"></span><button id="rmGo">Yedekle</button><button id="rmX" aria-label="Sonra">✕</button></div>
 
@@ -282,8 +299,7 @@ input[type=date]{width:100%;background:var(--bg);border:1px solid var(--line);bo
   <h2>Ne izlesem?</h2>
   <p class="hint" id="rHint"></p>
   <div class="rf" id="rCats"></div>
-  <div class="rf" id="rGens"></div>
-  <div class="rf" id="rTags"></div>
+  <details class="mf"><summary>Tür ve platform filtreleri</summary><div class="rf one" id="rGens"></div><div class="rf one" id="rTags"></div></details>
   <div class="stage" id="stage"></div>
   <div class="acts" id="rActs"></div>
 </div></dialog>
@@ -504,7 +520,7 @@ function pStart(excl){
   var win=cand[Math.floor(Math.random()*cand.length)];
   $('stage').innerHTML='<div class="sc spin" id="rSc"><div class="pw" id="rPw"></div></div><h3 id="rT"></h3><p id="rM"></p>';
   pSpin=true;pActs();
-  var T=pool.length>1?2200:600,t0=Date.now(),last=null;
+  var T=pool.length>1?1600:500,t0=Date.now(),last=null;
   (function tick(){
     var el=Date.now()-t0;
     if(el>=T){pDone(win);return}
@@ -512,7 +528,7 @@ function pStart(excl){
     last=c;
     $('rPw').innerHTML=fallback(c);$('rT').textContent=c.title;$('rM').textContent=c.category;
     var sc=$('rSc');sc.classList.remove('tk');void sc.offsetWidth;sc.classList.add('tk');
-    rndTimer=setTimeout(tick,50+300*Math.pow(el/T,2));
+    rndTimer=setTimeout(tick,380+140*(el/T));
   })();
 }
 function pDone(win){
@@ -541,7 +557,7 @@ function tmKey(){try{return localStorage.getItem('izleme.tmdb')||''}catch(e){ret
 function tmSearch(){
   var q=$('fName').value.trim(),k=tmKey();
   if(!q){toast('Önce yapım adını yaz');return}
-  if(!k){toast('Yönetici panelinden (⚙️) TMDB anahtarını gir');return}
+  if(!k){toast('TMDB anahtarı yönetici panelinde tanımlanmalı');return}
   $('tList').innerHTML='<p class="hint">Aranıyor…</p>';$('dTm').showModal();
   fetch('https://api.themoviedb.org/3/search/multi?language=tr-TR&query='+encodeURIComponent(q)+'&api_key='+encodeURIComponent(k))
    .then(function(r){return r.json()})
@@ -782,11 +798,27 @@ theme(th);
 $('thm').onclick=function(){th=th==='light'?'dark':'light';try{localStorage.setItem('izleme.theme',th)}catch(e){}theme(th)};
 $('stBtn').onclick=openStats;$('stY').addEventListener('change',openStats);
 $('wSv').onclick=function(){wSave(false)};$('wSk').onclick=function(){wSave(true)};
-$('admBtn').onclick=function(){location.href='admin.html'};
 try{$('bkDays').value=localStorage.getItem('izleme.bkDays')||'30'}catch(e){}
 $('bkDays').addEventListener('change',function(e){try{localStorage.setItem('izleme.bkDays',e.target.value)}catch(x){}remCheck()});
 $('rmGo').onclick=function(){$('dBk').showModal()};
 $('rmX').onclick=function(){try{localStorage.setItem('izleme.snooze',Date.now()+3*864e5)}catch(e){}$('rm').hidden=true};
+try{var cf=JSON.parse(localStorage.getItem('izleme.cfg')||'{}')||{};
+if(cf.accent)document.documentElement.style.setProperty('--accent',cf.accent);
+if(cf.name)document.querySelector('h1').textContent=cf.name;
+if(cf.splash&&!sessionStorage.getItem('izleme.splash')){
+  sessionStorage.setItem('izleme.splash','1');
+  var sp=document.createElement('div');sp.className='spl';sp.style.backgroundImage='url("'+cf.splash+'")';
+  sp.innerHTML='<b>'+esc(cf.name||'İzleme Listem')+'</b>';document.body.appendChild(sp);
+  var sx=function(){sp.classList.add('out');setTimeout(function(){sp.remove()},800)};
+  sp.onclick=sx;setTimeout(sx,1800);
+}
+if(cf.icon512){
+  var base=new URL('index.html',location.href).href,mf={name:cf.name||'İzleme Listem',short_name:(cf.name||'İzleme').slice(0,12),start_url:base,scope:new URL('./',location.href).href,display:'standalone',background_color:'#0f0d16',theme_color:'#15121d',icons:[{src:cf.icon192,sizes:'192x192',type:'image/png'},{src:cf.icon512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  var ml=document.querySelector('link[rel=manifest]');if(ml)ml.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));
+  var ai=document.querySelector('link[rel=apple-touch-icon]');if(ai)ai.href=cf.icon192;
+  var fi=document.querySelector('link[rel=icon]');if(fi){fi.href=cf.icon192;fi.type='image/png'}
+}
+if(cf.cover){var cv=$('cov');cv.style.backgroundImage='url("'+cf.cover+'")';cv.hidden=false}}catch(e){}
 remCheck();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});
 })();

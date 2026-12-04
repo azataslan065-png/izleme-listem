@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15121d">
+<link rel="manifest" href="admin.webmanifest"><link rel="icon" href="admin-192.png"><link rel="apple-touch-icon" href="admin-192.png">
 <title>Yönetici Paneli · İzleme Listem</title>
 <style>
 :root{--bg:#0f0d16;--card:#1a1625;--card2:#251f35;--line:#3a3150;--text:#f2eefb;--mute:#a79fba;--accent:#ffb340;--ink:#1b1400;--ok:#4fd1a1;--bad:#ef6f6f}
@@ -20,7 +21,7 @@ a.back,.btn{display:inline-block;background:var(--card);border:1px solid var(--l
 section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
 h2{font-size:17px;margin:0 0 4px}
 .hint{color:var(--mute);font-size:13px;margin:4px 0 10px}
-input[type=text],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+input[type=text],input[type=password],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1;min-width:110px}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 10px}
 .tabs button{white-space:nowrap;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:7px 13px;color:var(--mute);font-size:13.5px}
@@ -37,11 +38,35 @@ input[type=text],select{width:100%;background:var(--bg);border:1px solid var(--l
 .chk{display:flex;gap:8px;align-items:center;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#fff;color:#15121d;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.lock{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:20px;z-index:50}.lock[hidden]{display:none}
+.lk{width:100%;max-width:340px;text-align:center;display:flex;flex-direction:column;gap:8px}.lk h2{font-size:22px;margin:0}.lk .btn{width:100%;text-align:center}
+.cover{height:130px;border-radius:18px;background:var(--card2) center/cover;margin-bottom:12px}
+.sp{width:90px;height:140px;border-radius:14px;background:var(--card2) center/cover;margin:8px 0}.sp[hidden]{display:none}
+.sw{display:flex;gap:10px;margin:6px 0}.sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}.sw button.on{border-color:var(--text)}
+.lock.bg{background-size:cover;background-position:center;color:#fff}.lock.bg .hint{color:#d6cfe3}
 </style>
 </head>
 <body>
-<div class="w">
-<header><h1>Yönetici <span>Paneli</span></h1><a class="back" href="index.html">← Listeye dön</a></header>
+<div class="lock" id="lock"><form class="lk" id="lk"><h2 id="lkT"></h2><p class="hint" id="lkH"></p><input type="password" id="lkP" placeholder="Şifre" autocomplete="current-password"><input type="password" id="lkP2" placeholder="Şifre (tekrar)" autocomplete="new-password" hidden><button class="btn pri">Giriş</button><p class="hint" id="lkE" style="color:var(--bad);margin:0"></p><a class="back" href="index.html">← Listeye dön</a></form></div>
+<div class="w" id="w" hidden>
+<div class="cover" id="cov" hidden></div>
+<header><h1>Yönetici <span>Paneli</span></h1><span style="display:flex;gap:6px"><button class="btn" id="lockBtn">🔒 Kilitle</button><a class="back" href="index.html">← Liste</a></span></header>
+
+<section>
+  <h2>Görünüm</h2>
+  <h2 style="font-size:15px;margin-top:6px">Uygulama kapağı</h2>
+  <p class="hint">Uygulama açılırken tam ekran görünür (dokununca geçilir) ve ortadan kırpılıp uygulama simgesi olur. Simge değişince uygulamayı ana ekrana yeniden eklemen gerekebilir.</p>
+  <div class="sp" id="spv" hidden></div>
+  <div class="row"><button class="btn pri" id="spPick">Uygulama kapağı seç</button><button class="btn" id="spDel">Kaldır</button></div>
+  <input type="file" id="spF" accept="image/*" hidden>
+  <h2 style="font-size:15px;margin-top:16px">Ana sayfa bandı</h2>
+  <p class="hint">Ana sayfanın en üstünde görünen geniş fotoğraf. Uygulama adı ve renk de ana sayfada görünür.</p>
+  <div class="row"><button class="btn pri" id="cvPick">Bant fotoğrafı seç</button><button class="btn" id="cvDel">Kaldır</button></div>
+  <input type="file" id="cvF" accept="image/*" hidden>
+  <label class="hint" for="appN" style="display:block;margin-top:12px">Uygulama adı</label>
+  <input type="text" id="appN" placeholder="İzleme Listem" maxlength="30">
+  <label class="hint" style="display:block;margin-top:12px">Vurgu rengi</label><div class="sw" id="sw"></div>
+</section>
 
 <section>
   <h2>TMDB anahtarı</h2>
@@ -70,7 +95,7 @@ input[type=text],select{width:100%;background:var(--bg);border:1px solid var(--l
 <section>
   <h2>Düzenlemeler</h2>
   <p class="hint" id="dInfo"></p>
-  <div class="row"><button class="btn" id="dup">Yinelenen kayıtları temizle</button><button class="btn" id="exp">Yedek indir (JSON)</button></div>
+  <div class="row"><button class="btn" id="dup">Yinelenen kayıtları temizle</button><button class="btn" id="exp">Yedek indir (JSON)</button><button class="btn" id="pwCh">Şifreyi değiştir</button></div>
   <label class="hint" for="bk" style="display:block;margin-top:12px">Yedek hatırlatması</label>
   <select id="bk"><option value="7">7 günde bir</option><option value="14">14 günde bir</option><option value="30">30 günde bir</option><option value="0">Kapalı</option></select>
   <label class="hint" for="th" style="display:block;margin-top:12px">Tema</label>
@@ -209,7 +234,89 @@ $('bk').value=ls('izleme.bkDays')||'30';$('bk').onchange=function(){ls('izleme.b
 var th=ls('izleme.theme')||(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
 function theme(t){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;$('th').value=t}
 theme(th);$('th').onchange=function(){th=$('th').value;ls('izleme.theme',th);theme(th)};
-info();list();
+
+/* görünüm */
+function cfg(){try{return JSON.parse(ls('izleme.cfg')||'{}')||{}}catch(e){return{}}}
+function setCfg(o){var c=cfg();for(var k in o)c[k]=o[k];try{localStorage.setItem('izleme.cfg',JSON.stringify(c))}catch(e){toast('Kaydedilemedi: görsel çok büyük olabilir')}applyCfg()}
+var COLS=['#ffb340','#ff7a90','#7bd88f','#5cc8ff','#b79cff','#ff9f6b'];
+function applyCfg(){
+  var c=cfg(),cv=$('cov');
+  if(c.cover){cv.style.backgroundImage='url("'+c.cover+'")';cv.hidden=false}else{cv.style.backgroundImage='';cv.hidden=true}
+  if(c.accent)document.documentElement.style.setProperty('--accent',c.accent);else document.documentElement.style.removeProperty('--accent');
+  $('appN').value=c.name||'';
+  $('spv').hidden=!c.splash;$('spv').style.backgroundImage=c.splash?'url("'+c.splash+'")':'';
+  $('sw').innerHTML=COLS.map(function(x){return '<button data-c="'+x+'" style="background:'+x+'" class="'+((c.accent||COLS[0])===x?'on':'')+'" aria-label="Renk"></button>'}).join('');
+}
+$('sw').onclick=function(e){var b=e.target.closest('[data-c]');if(b)setCfg({accent:b.dataset.c})};
+$('appN').onchange=function(){setCfg({name:$('appN').value.trim()});toast('Kaydedildi')};
+$('cvPick').onclick=function(){$('cvF').click()};
+$('spPick').onclick=function(){$('spF').click()};
+$('spDel').onclick=function(){setCfg({splash:'',icon192:'',icon512:''})};
+$('spF').onchange=function(e){
+  var f=e.target.files[0];e.target.value='';if(!f)return;
+  var r=new FileReader();r.onload=function(){
+    var im=new Image();im.onload=function(){
+      var k=Math.min(1,1100/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),cn=document.createElement('canvas');cn.width=w;cn.height=h;
+      cn.getContext('2d').drawImage(im,0,0,w,h);
+      var side=Math.min(im.width,im.height),sx=(im.width-side)/2,sy=(im.height-side)/2;
+      function ic(n){var c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(im,sx,sy,side,side,0,0,n,n);return c.toDataURL('image/png')}
+      setCfg({splash:cn.toDataURL('image/jpeg',.8),icon192:ic(192),icon512:ic(512)});toast('Uygulama kapağı güncellendi');
+    };im.onerror=function(){toast('Görsel okunamadı')};im.src=r.result;
+  };r.readAsDataURL(f);
+};
+$('cvDel').onclick=function(){setCfg({cover:''})};
+$('cvF').onchange=function(e){
+  var f=e.target.files[0];e.target.value='';if(!f)return;
+  var r=new FileReader();r.onload=function(){
+    var im=new Image();im.onload=function(){
+      var w=Math.min(900,im.width),h=Math.round(im.height*w/im.width),cn=document.createElement('canvas');cn.width=w;cn.height=h;
+      cn.getContext('2d').drawImage(im,0,0,w,h);setCfg({cover:cn.toDataURL('image/jpeg',.78)});toast('Kapak fotoğrafı güncellendi');
+    };im.onerror=function(){toast('Görsel okunamadı')};im.src=r.result;
+  };r.readAsDataURL(f);
+};
+/* giriş */
+function hs(p){
+  var s='izleme|'+p;
+  if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')});
+  var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return Promise.resolve('f'+h);
+}
+var ph=ls('izleme.adminPw'),started=false;
+function start(){if(started)return;started=true;applyCfg();info();list()}
+function unlock(){try{sessionStorage.setItem('izleme.admin','1')}catch(e){}$('lock').hidden=true;$('w').hidden=false;start()}
+$('lockBtn').onclick=function(){try{sessionStorage.removeItem('izleme.admin')}catch(e){}location.reload()};
+$('pwCh').onclick=function(){var p=prompt('Yeni şifre (en az 4 karakter):');if(!p)return;if(p.length<4){toast('En az 4 karakter olmalı');return}hs(p).then(function(h){ls('izleme.adminPw',h);ph=h;toast('Şifre değişti')})};
+function adminIcons(){
+  var c=cfg(),ml=document.querySelector('link[rel=manifest]');
+  if(c.splash){$('lock').classList.add('bg');$('lock').style.backgroundImage='linear-gradient(rgba(15,13,22,.7),rgba(15,13,22,.9)),url("'+c.splash+'")'}
+  if(!c.icon512)return;
+  var im=new Image();im.onload=function(){
+    function mk(n){var cv=document.createElement('canvas');cv.width=cv.height=n;var x=cv.getContext('2d');x.drawImage(im,0,0,n,n);
+      var r=n*.22,cx=n-r*1.15;x.fillStyle='#15121d';x.beginPath();x.arc(cx,cx,r,0,7);x.fill();
+      x.fillStyle='#ffb340';x.font=(r*1.3)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('⚙',cx,cx);return cv.toDataURL('image/png')}
+    var i192=mk(192),i512=mk(512);
+    var mf={name:'Yönetici Paneli · '+(c.name||'İzleme Listem'),short_name:'Yönetici',start_url:new URL('admin.html',location.href).href,scope:new URL('./',location.href).href,display:'standalone',background_color:'#0f0d16',theme_color:'#15121d',icons:[{src:i192,sizes:'192x192',type:'image/png'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+    ml.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));
+    document.querySelector('link[rel=icon]').href=i192;document.querySelector('link[rel=apple-touch-icon]').href=i192;
+  };im.src=c.icon512;
+}
+adminIcons();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});
+(function gate(){
+  var ok=false;try{ok=sessionStorage.getItem('izleme.admin')==='1'}catch(e){}
+  if(ok&&ph){unlock();return}
+  var first=!ph;
+  $('lkT').textContent=first?'Yönetici şifresi belirle':'Yönetici girişi';
+  $('lkH').textContent=first?'Paneli yalnızca bu şifreyle açabilirsin (en az 4 karakter).':'Devam etmek için şifreni gir.';
+  $('lkP2').hidden=!first;
+  $('lk').onsubmit=function(e){
+    e.preventDefault();var p=$('lkP').value;
+    if(first){
+      if(p.length<4){$('lkE').textContent='En az 4 karakter olmalı.';return}
+      if(p!==$('lkP2').value){$('lkE').textContent='Şifreler aynı değil.';return}
+      hs(p).then(function(h){ls('izleme.adminPw',h);ph=h;unlock()});
+    }else hs(p).then(function(h){if(h===ph)unlock();else{$('lkE').textContent='Şifre yanlış.';$('lkP').value=''}});
+  };
+})();
 })();
 </script>
 </body>
