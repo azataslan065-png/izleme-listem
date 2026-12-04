@@ -1028,6 +1028,7 @@ function baglaHash(){
   IzSync.baglanDogrudan(m[1]).then(function(){toast('Yönetici ile bağlandı');syncDone();setTimeout(function(){location.reload()},900)},function(){toast('Bağlanamadı. İnternet bağlantını kontrol et.')});
 }
 baglaHash();window.addEventListener('hashchange',baglaHash);
+if(window.IzSync)IzSync.dinle(syncDone);   // anlık: Yönetici'de / diğer telefonda yapılan değişiklik hemen gelir
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>

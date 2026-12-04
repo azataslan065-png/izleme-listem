@@ -137,16 +137,36 @@
   function queue(bitti){
     if (!on()) return;
     clearTimeout(bekle);
-    bekle = setTimeout(function(){ run().then(function(){ if (bitti) bitti(); }, function(){}); }, 1500);
+    bekle = setTimeout(function(){ run().then(function(){ if (bitti) bitti(); }, function(){}); }, 600);
+  }
+
+  /* ── ANLIK (2026-12-04, kullanıcı: "değişiklikler Firebase üzerinden anlık olmalı"): uygulama açıkken uzaktaki liste ve ayarlar dinlenir;
+     diğer uygulamada / telefonda yapılan değişiklik gelir gelmez birleştirilir ve geri çağrı (ekranı yenile) çalışır.
+     Kendi yazdığımız fark da bir kez daha tetikler; o turda fark kalmadığı için döngü olmaz. ── */
+  var dinleyici = null, dinCb = [];
+  function dinle(cb){
+    if (cb && dinCb.indexOf(cb) === -1) dinCb.push(cb);
+    if (!on() || dinleyici) return;
+    dinleyici = { bekliyor: true };
+    Promise.all([db(), yol()]).then(function(r){
+      var ref = r[0].ref(r[1]), t = null;
+      var f = function(){ clearTimeout(t); t = setTimeout(function(){ run().then(function(n){ dinCb.forEach(function(c){ try { c(n); } catch (e) { } }); }, function(){}); }, 300); };
+      ref.child('kayit').on('value', f, function(){}); ref.child('ayar').on('value', f, function(){});
+      dinleyici = { ref: ref, f: f };
+    }, function(){ dinleyici = null; });
+  }
+  function birak(){
+    if (dinleyici && dinleyici.ref) { dinleyici.ref.child('kayit').off('value', dinleyici.f); dinleyici.ref.child('ayar').off('value', dinleyici.f); }
+    dinleyici = null;
   }
   function on(){ return !!ls('izleme.syncKod'); }
 
   window.IzSync = {
-    stamp: stamp, queue: queue, run: run, on: on,
+    stamp: stamp, queue: queue, run: run, on: on, dinle: dinle,
     kod: function(){ var k = ls('izleme.syncKod'); return k ? yaz(k) : ''; },
     kodGecerli: gecerli,
     // ilk telefon: yeni kod (listedeki her şey ve ayarlar bu koda yüklenir)
-    baslat: function(){ ls('izleme.syncKod', uret()); damgala(); return run(); },
+    baslat: function(){ birak(); ls('izleme.syncKod', uret()); damgala(); return run().then(function(n){ dinle(); return n; }); },
     // diğer uygulamadan gelen bağlantı (Yönetici → "İzleme Listem'e bağla"): kod zaten doğru, uzak boş olsa da bağlanır
     baglanDogrudan: function(k){ return window.IzSync.baglan(k, true); },
     // diğer telefon: var olan koda bağlan (iki liste birleşir)
@@ -155,9 +175,9 @@
       var eski = ls('izleme.syncKod'); ls('izleme.syncKod', temiz(k));
       return Promise.all([db(), yol()]).then(function(r){ var ref = r[0].ref(r[1]); return Promise.all([ref.child('kayit').limitToFirst(1).once('value'), ref.child('ayar').limitToFirst(1).once('value')]); }).then(function(sn){
         if (!sn[0].exists() && !sn[1].exists() && !zorla) { ls('izleme.syncKod', eski); throw new Error('yok'); }
-        damgala(); return run();
+        birak(); damgala(); return run().then(function(n){ dinle(); return n; });
       }, function(e){ ls('izleme.syncKod', eski); throw e; });
     },
-    kapat: function(){ ['izleme.syncKod', 'izleme.lastSync'].forEach(function(k){ ls(k, null); }); adres = null; }
+    kapat: function(){ birak(); ['izleme.syncKod', 'izleme.lastSync'].forEach(function(k){ ls(k, null); }); adres = null; }
   };
 })();
